@@ -7,7 +7,7 @@ Les textes sont dans tools/i18n.py. Attention : écrase les fichiers .html gén�
 import os, sys, json, html, datetime
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from i18n import T, PHOTO_ALTS
+from i18n import T, PHOTO_ALTS, CALC
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LANGS = ["fr", "nl", "de"]
@@ -395,25 +395,27 @@ def build_photos(lang):
     write(p, s)
 
 # ================= TARIFS =================
-# Loyer pour UN gîte (grille reçue des propriétaires, issue #1) :
-# semaine, week-end, long week-end, midweek, 2 semaines. Les charges s'ajoutent.
-SEASONS = [("s-basse", [1232, 1110, 1110, 1110, 2454]), ("s-moyA", [1565, 1403, 1403, 1403, 3110]),
-           ("s-moyB", [1989, 1676, 1676, 1676, 3969]), ("s-haute", [2090, 1777, 1777, 1777, 4171]),
-           ("s-noel", [2555, 2232, 2232, 2232, 5080]), ("s-nouvel", [3009, 2625, 2625, 2625, 6009]),
-           ("s-speciaux", [2282, 1949, 1949, 1949, 4595])]
+# Prix et saisons : une seule source, les fichiers de assets/data/ (voir docs/adr/0001).
+DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "data")
+
+def load_data(name):
+    with open(os.path.join(DATA_DIR, name), encoding="utf-8") as f:
+        return json.load(f)
+
+TARIFS = load_data("tarifs.json")
+SAISONS_DATA = load_data("saisons.json")
+CAL_CLASS = {"basse": "s-basse", "moyenneA": "s-moyA", "moyenneB": "s-moyB", "haute": "s-haute",
+             "noel": "s-noel", "nouvelAn": "s-nouvel", "speciaux": "s-speciaux"}
+# Loyer pour UN gîte : semaine, week-end, long week-end, midweek, 2 semaines. Les charges s'ajoutent.
+SEASONS = [(CAL_CLASS[k], TARIFS["loyerUnGite"][k]) for k in TARIFS["saisons"]]
 
 # Calendrier des saisons (issue #2), généré depuis assets/data/saisons.json
 # (lui-même extrait des calendriers des propriétaires par tools/extract_saisons.py).
 CAL_YEARS = [2027, 2028]
-CAL_CLASS = {"basse": "s-basse", "moyenneA": "s-moyA", "moyenneB": "s-moyB", "haute": "s-haute",
-             "noel": "s-noel", "nouvelAn": "s-nouvel", "speciaux": "s-speciaux"}
 
 def season_days():
-    src = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "data", "saisons.json")
-    with open(src, encoding="utf-8") as f:
-        periods = json.load(f)["periodes"]
     days = {}
-    for per in periods:
+    for per in SAISONS_DATA["periodes"]:
         d, end = datetime.date.fromisoformat(per["du"]), datetime.date.fromisoformat(per["au"])
         while d <= end:
             days[d] = CAL_CLASS[per["saison"]]
@@ -457,6 +459,54 @@ def calendar_html(lang, t):
     return (f'<div class="cal-box">\n<div class="year-tabs" role="group" aria-label="{t["cal_years"]}">{tabs}</div>\n'
             f'{years}<p class="muted cal-note">{t["cal_note"]}</p>\n</div>')
 
+# Calculateur de prix (issue #3) : la page reçoit les données et les textes,
+# assets/js/calculateur.js fait le reste. Sans JavaScript, la section reste masquée.
+def calculator_html(lang, t, legend):
+    c = CALC[lang]
+    keys = TARIFS["saisons"]
+    textes = dict(lang=lang, mois=t["months"], jours=t["weekdays"], joursCourts=c["joursCourts"],
+                  classes={k: CAL_CLASS[k] for k in keys}, saisons=dict(zip(keys, t["seasons"])),
+                  formules=dict(zip(TARIFS["formules"], t["cols"])),
+                  nuit=c["nuit"], nuits=c["nuits"], indisponible=c["indisponible"],
+                  arrivee=c["arrivee"], depart=c["depart"], compteurs=c["compteurs"], gites=c["gites"],
+                  lignes=c["lignes"], foisDeux=c["foisDeux"], total=c["total"],
+                  messages=c["messages"], mail=c["mail"])
+    def js(o):
+        return json.dumps(o, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    cpts = "".join(
+        f'<div class="calc-cpt" data-cle="{k}"><span id="cpt-{k}">{lab}</span><div class="calc-cpt-btns">'
+        f'<button type="button" data-pas="-1" aria-label="{c["moins"]} : {lab}">−</button>'
+        f'<output aria-labelledby="cpt-{k}">0</output>'
+        f'<button type="button" data-pas="1" aria-label="{c["plus"]} : {lab}">+</button></div></div>'
+        for k, lab in c["compteurs"].items())
+    return f"""<section id="calculateur" class="wrap section calc" aria-labelledby="calc-titre" hidden>
+<div class="section-head">
+<span class="tag tag--tarifs">{c['tag']}</span>
+<h2 id="calc-titre">{c['h2']}</h2>
+<p class="lead">{c['intro']}</p>
+</div>
+<div class="calc-grid">
+<div class="calc-cal">
+<div class="calc-nav"><button type="button" class="calc-prev" aria-label="{c['prev']}">‹</button><button type="button" class="calc-next" aria-label="{c['next']}">›</button></div>
+<div class="calc-months"></div>
+<ul class="legend">{legend}</ul>
+</div>
+<aside class="calc-res" id="calc-resultat" aria-label="{c['aside']}">
+<div class="calc-dates"><div><span>{c['arrivee']}</span><strong class="calc-arr">—</strong></div><div><span>{c['depart']}</span><strong class="calc-dep">—</strong></div></div>
+<p class="calc-chips"><span class="calc-formule" hidden></span> <span class="calc-saison" hidden></span></p>
+<div class="calc-cpts">{cpts}</div>
+<p class="calc-gites"></p>
+<div class="calc-detail"></div>
+<p class="calc-annonce visually-hidden" aria-live="polite"></p>
+<a class="btn btn--lime btn--lg calc-mail" href="mailto:info@cooldays.be">{c['mail']['bouton']}</a>
+</aside>
+</div>
+<a class="calc-barre" href="#calc-resultat" hidden><span>{c['barre']}</span><strong></strong></a>
+<script type="application/json" id="calc-donnees">{js({"tarifs": TARIFS, "saisons": SAISONS_DATA})}</script>
+<script type="application/json" id="calc-textes">{js(textes)}</script>
+</section>
+"""
+
 def build_tarifs(lang):
     p = Page(lang, "tarifs.html"); t = p.t
     def table(caption, factor):
@@ -477,8 +527,10 @@ def build_tarifs(lang):
 </table></div>"""
     legend = "".join(f'<li><span class="season {cls}" style="font-weight:600">{label}</span></li>' for (cls, _), label in zip(SEASONS, t["seasons"]))
     fees = "".join(f"<li><strong>{a}</strong><span>{b}</span></li>" for a, b in t["fees"])
-    s = head(p, t["prices_title"], t["prices_desc"]) + header(p, "tarifs")
+    s = head(p, t["prices_title"], t["prices_desc"],
+             extra=f'<script src="{p.a("assets/js/calculateur.js")}" defer></script>\n') + header(p, "tarifs")
     s += page_hero(p, "tag--tarifs", t["nav"][2], t["prices_h1"], t["prices_intro"])
+    s += calculator_html(lang, t, legend)
     s += f"""<section class="wrap section" aria-label="{t['prices_tables_label']}">
 {table(t['table_one'], 1)}
 {table(t['table_two'], 2)}

@@ -8,7 +8,12 @@ N'en ajoute pas sans accord explicite.
 
 - Voir le site en local : `python -m http.server 8000`, puis http://localhost:8000
 - Régénérer les 24 pages : `python tools/build.py` (Pillow requis : `pip install pillow`)
-- Tests : `python tools/test_tarifs.py` (après `python tools/build.py`) : vérifie les prix affichés dans les 3 langues
+- Tests (après `python tools/build.py`) :
+  - `node --test tools/calculateur.test.js` : calculateur de prix, exemples de la spec
+  - `python tools/test_tarifs.py` : prix affichés dans les 3 langues
+  - `python tools/test_calendrier.py` : saison de chaque jour du calendrier
+- Prix et saisons : `assets/data/tarifs.json` et `assets/data/saisons.json` (source unique,
+  voir `docs/adr/0001-donnees-du-calculateur.md`)
 
 ## Pièges
 
