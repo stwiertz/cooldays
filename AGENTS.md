@@ -8,7 +8,7 @@ N'en ajoute pas sans accord explicite.
 
 - Voir le site en local : `python -m http.server 8000`, puis http://localhost:8000
 - Régénérer les 24 pages : `python tools/build.py` (Pillow requis : `pip install pillow`)
-- Tests : aucun pour l'instant (voir l'issue du calculateur de prix)
+- Tests : `python tools/test_tarifs.py` (après `python tools/build.py`) : vérifie les prix affichés dans les 3 langues
 
 ## Pièges
 

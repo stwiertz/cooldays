@@ -395,10 +395,12 @@ def build_photos(lang):
     write(p, s)
 
 # ================= TARIFS =================
-SEASONS = [("s-basse", [1161, 1050, 1050, 1050]), ("s-moyA", [1474, 1323, 1323, 1323]),
-           ("s-moyB", [1747, 1464, 1464, 1464]), ("s-haute", [1828, 1555, 1555, 1555]),
-           ("s-noel", [2201, None, None, None]), ("s-nouvel", [2605, None, None, None]),
-           ("s-speciaux", [1979, 1676, 1676, 1676])]
+# Loyer pour UN gîte (grille reçue des propriétaires, issue #1) :
+# semaine, week-end, long week-end, midweek, 2 semaines. Les charges s'ajoutent.
+SEASONS = [("s-basse", [1232, 1110, 1110, 1110, 2454]), ("s-moyA", [1565, 1403, 1403, 1403, 3110]),
+           ("s-moyB", [1989, 1676, 1676, 1676, 3969]), ("s-haute", [2090, 1777, 1777, 1777, 4171]),
+           ("s-noel", [2555, 2232, 2232, 2232, 5080]), ("s-nouvel", [3009, 2625, 2625, 2625, 6009]),
+           ("s-speciaux", [2282, 1949, 1949, 1949, 4595])]
 
 def build_tarifs(lang):
     p = Page(lang, "tarifs.html"); t = p.t
