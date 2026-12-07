@@ -4,7 +4,7 @@ Usage, depuis la racine du projet :  python tools/build.py
 Nécessite Pillow (pip install pillow), uniquement pour lire la taille des images.
 Les textes sont dans tools/i18n.py. Attention : écrase les fichiers .html générés.
 """
-import os, sys, json, html
+import os, sys, json, html, datetime
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from i18n import T, PHOTO_ALTS
@@ -402,6 +402,61 @@ SEASONS = [("s-basse", [1232, 1110, 1110, 1110, 2454]), ("s-moyA", [1565, 1403, 
            ("s-noel", [2555, 2232, 2232, 2232, 5080]), ("s-nouvel", [3009, 2625, 2625, 2625, 6009]),
            ("s-speciaux", [2282, 1949, 1949, 1949, 4595])]
 
+# Calendrier des saisons (issue #2), généré depuis assets/data/saisons.json
+# (lui-même extrait des calendriers des propriétaires par tools/extract_saisons.py).
+CAL_YEARS = [2027, 2028]
+CAL_CLASS = {"basse": "s-basse", "moyenneA": "s-moyA", "moyenneB": "s-moyB", "haute": "s-haute",
+             "noel": "s-noel", "nouvelAn": "s-nouvel", "speciaux": "s-speciaux"}
+
+def season_days():
+    src = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "data", "saisons.json")
+    with open(src, encoding="utf-8") as f:
+        periods = json.load(f)["periodes"]
+    days = {}
+    for per in periods:
+        d, end = datetime.date.fromisoformat(per["du"]), datetime.date.fromisoformat(per["au"])
+        while d <= end:
+            days[d] = CAL_CLASS[per["saison"]]
+            d += datetime.timedelta(days=1)
+    return days
+
+DAYS = season_days()
+
+def calendar_html(lang, t):
+    names = dict(zip([c for c, _ in SEASONS], t["seasons"]))
+    def day_name(d):
+        m = t["months"][d.month - 1]
+        return f"{d.day}. {m}" if lang == "de" else f"{d.day} {m.lower()}"
+    tabs = "".join(f'<button type="button" data-year="{y}" aria-pressed="false">{y}</button>' for y in CAL_YEARS)
+    wk = "".join(f"<span>{w}</span>" for w in t["weekdays"])
+    years = ""
+    for y in CAL_YEARS:
+        rows, items, run = "", "", []
+        for m in range(1, 13):
+            first = datetime.date(y, m, 1)
+            nb = ((datetime.date(y + 1, 1, 1) if m == 12 else datetime.date(y, m + 1, 1)) - first).days
+            cells = ""
+            for n in range(1, nb + 1):
+                d = datetime.date(y, m, n)
+                cls = DAYS[d]
+                ven = " ven" if d.weekday() == 4 else ""
+                cells += f'<li class="d {cls}{ven}" data-date="{d.isoformat()}" title="{day_name(d)} : {names[cls]}">{n}</li>'
+                if run and run[-1][1] == cls:
+                    run[-1][2] = d
+                else:
+                    run.append([d, cls, d])
+            rows += (f'<div class="month"><span class="month-name">{t["months"][m - 1]}</span>'
+                     f'<div class="wk" aria-hidden="true">{wk}</div>'
+                     f'<ol class="days" style="--start:{first.weekday() + 1}">{cells}</ol></div>\n')
+        for a, cls, b in run:
+            when = day_name(a) if a == b else t["cal_from_to"].format(a=day_name(a), b=day_name(b))
+            items += f'<li class="periode"><span class="season {cls}">{names[cls]}</span> {when}</li>'
+        years += (f'<div class="year" data-year="{y}">\n<h3 class="year-title">{y}</h3>\n'
+                  f'<div class="year-grid" aria-hidden="true">\n{rows}</div>\n'
+                  f'<details class="periods"><summary>{t["cal_list"]} · {y}</summary><ul>{items}</ul></details>\n</div>\n')
+    return (f'<div class="cal-box">\n<div class="year-tabs" role="group" aria-label="{t["cal_years"]}">{tabs}</div>\n'
+            f'{years}<p class="muted cal-note">{t["cal_note"]}</p>\n</div>')
+
 def build_tarifs(lang):
     p = Page(lang, "tarifs.html"); t = p.t
     def table(caption, factor):
@@ -422,7 +477,6 @@ def build_tarifs(lang):
 </table></div>"""
     legend = "".join(f'<li><span class="season {cls}" style="font-weight:600">{label}</span></li>' for (cls, _), label in zip(SEASONS, t["seasons"]))
     fees = "".join(f"<li><strong>{a}</strong><span>{b}</span></li>" for a, b in t["fees"])
-    cal = "assets/img/calendrier-saisons.jpg"
     s = head(p, t["prices_title"], t["prices_desc"]) + header(p, "tarifs")
     s += page_hero(p, "tag--tarifs", t["nav"][2], t["prices_h1"], t["prices_intro"])
     s += f"""<section class="wrap section" aria-label="{t['prices_tables_label']}">
@@ -445,8 +499,8 @@ def build_tarifs(lang):
 <h2 id="calendrier">{t['cal_h2']}</h2>
 <p class="lead">{t['cal_intro']}</p>
 </div>
-<ul class="legend">{legend}</ul>
-<div class="gallery" style="grid-template-columns:minmax(0,640px)"><a href="{p.a(cal)}">{p.img(cal, t['cal_alt'], extra='style="aspect-ratio:auto;object-fit:contain"')}</a></div>
+<ul class="legend">{legend}<li><span class="season ven-key" style="font-weight:600">{t['cal_friday']}</span></li></ul>
+{calendar_html(lang, t)}
 </div>
 </section>
 <div style="height:48px"></div>

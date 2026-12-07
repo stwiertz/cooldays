@@ -123,4 +123,21 @@
       }
     });
   }
+
+  // ---------- Calendrier des saisons : une année à la fois ----------
+  // Sans JavaScript, toutes les années restent affichées l'une sous l'autre.
+  var yearBtns = Array.prototype.slice.call(document.querySelectorAll(".year-tabs button"));
+  var yearBoxes = Array.prototype.slice.call(document.querySelectorAll(".year"));
+  function showYear(y) {
+    yearBoxes.forEach(function (el) { el.hidden = el.getAttribute("data-year") !== y; });
+    yearBtns.forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-year") === y ? "true" : "false"); });
+  }
+  if (yearBtns.length) {
+    yearBtns.forEach(function (b) {
+      b.addEventListener("click", function () { showYear(b.getAttribute("data-year")); });
+    });
+    var thisYear = String(new Date().getFullYear());
+    var hasThisYear = yearBtns.some(function (b) { return b.getAttribute("data-year") === thisYear; });
+    showYear(hasThisYear ? thisYear : yearBtns[0].getAttribute("data-year"));
+  }
 })();
