@@ -132,7 +132,7 @@
   function grilleMois(a, m) {
     var bloc = document.createElement("div");
     bloc.className = "calc-month";
-    var titre = document.createElement("h4");
+    var titre = document.createElement("h3");
     titre.textContent = T.mois[m - 1] + " " + a;
     bloc.appendChild(titre);
     var entete = document.createElement("div");

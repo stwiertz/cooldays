@@ -125,7 +125,9 @@ def lang_switch(p, cls):
     links = "".join(
         f'<a href="{p.url(l, p.name)}" hreflang="{l}" lang="{l}"' + (' aria-current="true"' if l == p.lang else "") + f">{l.upper()}</a>"
         for l in LANGS)
-    return f'<nav class="lang {cls}" aria-label="{p.t["lang_label"]}">{links}</nav>'
+    tag = "div" if cls == "lang--menu" else "nav"
+    role = ' role="group"' if tag == "div" else ""
+    return f'<{tag} class="lang {cls}"{role} aria-label="{p.t["lang_label"]}">{links}</{tag}>'
 
 def header(p, active, home=False):
     t = p.t
@@ -357,7 +359,7 @@ def build_gite(lang, n):
 </div>
 </div>
 </div>
-<h2>{t['floor_by_floor']}</h2>
+<h2 class="floors-title">{t['floor_by_floor']}</h2>
 <div class="floors">{floors}</div>
 </section>
 
@@ -390,7 +392,7 @@ def build_photos(lang):
             s += f'<section id="photos-gite-1" class="wrap section" aria-labelledby="pg1">\n{inner}\n</section>\n'
         else:
             s += f'<section id="photos-gite-2" class="section--pink" aria-labelledby="pg2">\n<div class="wrap section">\n{inner}\n</div>\n</section>\n'
-    s += '<div style="height:48px"></div>\n' + contact_strip(p) + footer(p)
+    s += contact_strip(p) + footer(p)
     write(p, s)
 
 # ================= TARIFS =================
@@ -554,7 +556,6 @@ def build_tarifs(lang):
 {calendar_html(lang, t)}
 </div>
 </section>
-<div style="height:48px"></div>
 """
     s += contact_strip(p) + footer(p)
     write(p, s)
@@ -613,7 +614,6 @@ def build_environs(lang):
 <p class="muted">{t['furniture']} <a href="http://www.marcelisluc.be" rel="noopener">www.marcelisluc.be</a></p>
 </div>
 </section>
-<div style="height:48px"></div>
 """
     s += contact_strip(p) + footer(p)
     write(p, s)

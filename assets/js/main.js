@@ -36,6 +36,28 @@
     });
   }
 
+  // ---------- Barre de menu collante : plus fine dès qu'on a défilé (lot B) ----------
+  // Accueil : elle s'affine quand le grand logo sort de l'écran. Écart entre les deux seuils
+  // pour éviter un clignotement, puisque la barre change de hauteur en s'affinant.
+  if (header) {
+    var grandLogo = document.querySelector(".hero-logo");
+    var compact = false, enAttente = false;
+    var seuil = function () {
+      var r = grandLogo && grandLogo.getBoundingClientRect();
+      return r && r.height ? r.bottom + window.pageYOffset - 60 : 120;
+    };
+    var majEntete = function () {
+      enAttente = false;
+      var y = window.pageYOffset, s = seuil();
+      var c = compact ? y > s - 60 : y > s;
+      if (c !== compact) { compact = c; header.classList.toggle("is-compact", c); }
+    };
+    window.addEventListener("scroll", function () {
+      if (!enAttente) { enAttente = true; window.requestAnimationFrame(majEntete); }
+    }, { passive: true });
+    majEntete();
+  }
+
   // ---------- Visionneuse de photos ----------
   var links = Array.prototype.slice.call(document.querySelectorAll(".gallery a"));
   if (links.length && typeof HTMLDialogElement === "function") {
