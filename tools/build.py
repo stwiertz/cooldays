@@ -190,8 +190,7 @@ def footer(p):
 </address>
 {lang_switch(p, "lang--footer")}
 <div class="labels">
-<a href="http://www.accueilchampetre.be/fr/wiertz#890-gite-a-la-ferme-cool-days">{p.img("assets/img/label-accueil-champetre.png", "Accueil Champêtre en Wallonie")}</a>
-<a href="http://www.walloniedestinationqualite.be/fr/accueil.html?IDC=747">{p.img("assets/img/label-wallonie-qualite.png", "Wallonie Destination Qualité")}</a>
+<a href="https://www.accueilchampetre.be/shop/cool-days-1-2754" rel="noopener">{p.img("assets/img/label-accueil-champetre.png", "Accueil Champêtre en Wallonie")}</a>
 </div>
 </div>
 </div>
@@ -587,10 +586,10 @@ def build_seminaire(lang):
 
 # ================= ENVIRONS =================
 ENV_META = [("sippenaeken", None), ("le-soigneur", "www.lesoigneur.be"), ("trois-bornes", "www.trois-frontieres.be"),
-            ("val-dieu", "www.val-dieu.net"), ("ligne-38", "www.paysdeherve.be"), ("golf-gemmenich", "www.mergelhof.com"),
+            ("val-dieu", "www.abbaye-du-val-dieu.be"), ("ligne-38", "www.paysdeherve.be"), ("golf-gemmenich", "www.mergelhof.com"),
             ("teuven", "www.greenvalley.be"), ("hombourg", "www.grain-dorge.com"), ("moresnet", "www.moresnet-chapelle.com"),
-            ("aubel", "www.aubel.be"), ("gulpen", "www.mosaqua.nl"), ("plombieres", "www.paysdesterrils.eu"),
-            ("natagora", "www.carabo.be"), ("gileppe", "www.gileppe.com"), ("blegny", "www.blegnymine.be")]
+            ("aubel", "www.aubel.be"), ("gulpen", "mosaqua.nl"), ("plombieres", "www.paysdesterrils.eu"),
+            ("natagora", "visitwallonia.com/en-gb/content/mining-site-plombieres-and-its-nature-reserve"), ("gileppe", "www.gileppe.com"), ("blegny", "www.blegnymine.be")]
 LINK_URLS = ["www.paysdeherve.be", "www.natagora.be", "www.botrange.be", "www.trois-frontieres.be", "www.plombieres.be"]
 
 def build_environs(lang):
@@ -598,7 +597,7 @@ def build_environs(lang):
     cards = ""
     for (slug, url), (name, desc) in zip(ENV_META, t["env"]):
         if url:
-            cards += f'<a class="link-card" id="{slug}" href="https://{url}" rel="noopener"><strong>{name}</strong><span>{desc}</span><span class="url">{url}</span></a>'
+            cards += f'<a class="link-card" id="{slug}" href="https://{url}" rel="noopener"><strong>{name}</strong><span>{desc}</span><span class="url">{url.split("/")[0]}</span></a>'
         else:
             cards += f'<div class="link-card" id="{slug}"><strong>{name}</strong><span>{desc}</span></div>'
     links = "".join(f'<a class="link-card" href="https://{u}" rel="noopener"><strong>{n}</strong><span class="url">{u}</span></a>' for n, u in zip(t["links"], LINK_URLS))
@@ -611,7 +610,7 @@ def build_environs(lang):
 <div class="wrap section">
 <div class="section-head"><h2 id="liens-titre">{t['links_h2']}</h2></div>
 <div class="links-grid">{links}</div>
-<p class="muted">{t['furniture']} <a href="https://www.marcelisluc.be" rel="noopener">www.marcelisluc.be</a></p>
+<p class="muted">{t['furniture']} <a href="http://www.marcelisluc.be" rel="noopener">www.marcelisluc.be</a></p>
 </div>
 </section>
 <div style="height:48px"></div>
