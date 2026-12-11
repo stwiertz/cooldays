@@ -12,7 +12,7 @@ from i18n import T, PHOTO_ALTS, CALC
 ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LANGS = ["fr", "nl", "de"]
 LI = {"fr": 0, "nl": 1, "de": 2}
-PAGES = ["index.html", "gite-1.html", "gite-2.html", "photos.html", "tarifs.html", "seminaire.html", "environs.html", "contact.html"]
+PAGES = ["index.html", "gite-1.html", "gite-2.html", "photos.html", "tarifs.html", "environs.html", "contact.html"]
 
 _dims = {}
 def dims(rel):
@@ -60,15 +60,16 @@ def check_list(items):
     li = "".join(f'<li>{svg(I_CHECK, 20, 3, "#A2B52F")}<span>{t}</span></li>' for t in items)
     return f'<ul class="checks">{li}</ul>'
 
-TEL_FIXE = ("+3287785307", "087 78 53 07")
-TEL_MN = ("+32495706985", "0495 70 69 85")
-TEL_CH = ("+32474726595", "0474 72 65 95")
+# Format international partout (+32), pour les visiteurs néerlandais et allemands (lot D, #8).
+TEL_FIXE = ("+3287785307", "+32 87 78 53 07")
+TEL_MN = ("+32495706985", "+32 495 70 69 85")
+TEL_CH = ("+32474726595", "+32 474 72 65 95")
 EMAIL = "info@cooldays.be"
 STREET, CITY = "Rue de Beusdael 81", "4851 Sippenaeken"
 ADDRESS = f"{STREET}, {CITY}"
 MAPS = "https://www.google.com/maps/dir/?api=1&destination=Rue+de+Beusdael+81%2C+4851+Sippenaeken%2C+Belgique"
 
-NAV = [("gites", "index.html#gites", "var(--pink)"), ("sem", "seminaire.html", "var(--violet)"),
+NAV = [("gites", "index.html#gites", "var(--pink)"),
        ("tarifs", "tarifs.html", "var(--orange)"), ("env", "environs.html", "var(--plum)"),
        ("photos", "photos.html", "var(--cyan)"), ("contact", "contact.html", "var(--grey)")]
 
@@ -88,6 +89,31 @@ def gallery(p, folder, names):
         out.append(f'<a href="{p.a(rel)}">{p.img(rel, PHOTO_ALTS[n][LI[p.lang]])}</a>')
     return '<div class="gallery">' + "".join(out) + "</div>"
 
+# Diaporama des pages gîtes (retour des propriétaires, lot C #7) : défile seul toutes les 5 s,
+# avec pause, précédente, suivante. Sans JavaScript : la première photo seule.
+DIAPO = {1: ["exterieur-2", "gite-1/communes1", "gite-1/communes3", "gite-1/communes2", "gite-1/communes8",
+             "gite-1/chambres2", "gite-1/chambres3", "gite-1/communes10", "gite-1/communes12", "gite-1/environs9"],
+         2: ["gite-2/mg_4724", "gite-2/mg_4742", "gite-2/img_5378", "gite-2/img_5370", "gite-2/img_5415",
+             "gite-2/img_5413", "gite-2/img_5429", "gite-2/img_5439", "gite-2/img_5469", "gite-2/img_5482"]}
+
+def diaporama(p, n, first_alt):
+    t = p.t
+    slides = ""
+    for i, r in enumerate(DIAPO[n]):
+        alt = first_alt if i == 0 else PHOTO_ALTS[r.split("/")[1]][LI[p.lang]]
+        cls = "diapo-img is-active" if i == 0 else "diapo-img"
+        slides += p.img(f"assets/img/{r}.jpg", alt, cls=cls, lazy=i > 0)
+    nb = len(DIAPO[n])
+    return f"""<div class="diapo" role="group" aria-roledescription="{t['diapo_role']}" aria-label="{t['in_pictures'].format(n=n)}">
+<div class="diapo-vue">{slides}</div>
+<div class="diapo-ctrl" hidden>
+<button type="button" class="diapo-prec" aria-label="{t['diapo_prev']}">‹</button>
+<button type="button" class="diapo-pause" data-pause="{t['diapo_pause']}" data-lecture="{t['diapo_play']}">{t['diapo_pause']}</button>
+<button type="button" class="diapo-suiv" aria-label="{t['diapo_next']}">›</button>
+<span class="diapo-num" aria-hidden="true">1 / {nb}</span>
+</div>
+</div>"""
+
 def euro(lang, v):
     if lang == "fr":
         return f"{v:,}".replace(",", " ") + " €"
@@ -95,8 +121,17 @@ def euro(lang, v):
     return f"€ {s}" if lang == "nl" else f"{s} €"
 
 # ---------- Gabarit ----------
+# Adresse publique du site, pour les liens absolus (canonical, hreflang, sitemap, partage).
+# À la mise en ligne définitive : changer ici et retirer le noindex (voir README).
+SITE = "https://cooldays.warden.team/"
+
+def url_absolue(lang, name):
+    return SITE + ("" if lang == "fr" else lang + "/") + ("" if name == "index.html" else name)
+
 def head(p, title, desc, extra=""):
-    alt = "\n".join(f'<link rel="alternate" hreflang="{l}" href="{p.url(l, p.name)}">' for l in LANGS)
+    alt = "\n".join(f'<link rel="alternate" hreflang="{l}" href="{url_absolue(l, p.name)}">' for l in LANGS)
+    alt += f'\n<link rel="alternate" hreflang="x-default" href="{url_absolue("fr", p.name)}">'
+    ici = url_absolue(p.lang, p.name)
     return f"""<!DOCTYPE html>
 <html lang="{p.lang}">
 <head>
@@ -107,9 +142,13 @@ def head(p, title, desc, extra=""):
 <!-- Version de test : à retirer à la mise en ligne définitive -->
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#5C5850">
+<link rel="canonical" href="{ici}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Cool Days">
+<meta property="og:url" content="{ici}">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
-<meta property="og:image" content="{p.a('assets/img/exterieur.jpg')}">
+<meta property="og:image" content="{SITE}assets/img/exterieur.jpg">
 <meta property="og:locale" content="{p.t['locale']}">
 {alt}
 <link rel="icon" type="image/png" href="{p.a('assets/img/logo.png')}">
@@ -232,7 +271,8 @@ def build_index(lang):
         "description": t["home_desc"],
         "address": {"@type": "PostalAddress", "streetAddress": STREET, "postalCode": "4851",
                     "addressLocality": "Sippenaeken", "addressCountry": "BE"},
-        "telephone": "+32 87 78 53 07", "email": EMAIL,
+        "telephone": TEL_FIXE[1], "email": EMAIL,
+        "url": url_absolue(lang, "index.html"), "image": SITE + "assets/img/exterieur.jpg",
     }
     s = head(p, t["home_title"], t["home_desc"], f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>\n')
     s += header(p, "", home=True)
@@ -290,21 +330,13 @@ def build_index(lang):
 <div class="chips"><strong>{t['garden']}</strong>{chips}</div>
 </section>
 
-<section class="wrap section section--tight-top grid-cards" aria-label="{t['prices_sem_label']}">
+<section class="wrap section section--tight-top grid-cards" aria-label="{t['prices_label']}">
 <div class="card">
-<div class="card-band card-band--tarifs">{nav[2]}</div>
 <div class="card-body">
+<span class="tag tag--tarifs">{nav[1]}</span>
 <p class="card-big">{t['prices_big']}</p>
 <p class="muted">{t['prices_small']}</p>
 <div class="card-actions"><a class="btn" href="tarifs.html">{t['prices_btn']}</a></div>
-</div>
-</div>
-<div class="card">
-<div class="card-band card-band--sem">{nav[1]}</div>
-<div class="card-body">
-<p class="card-big">{t['sem_big']}</p>
-<p class="muted">{t['sem_small']}</p>
-<div class="card-actions"><a class="btn" href="seminaire.html">{t['sem_btn']}</a></div>
 </div>
 </div>
 </section>
@@ -313,7 +345,7 @@ def build_index(lang):
 <div class="wrap section">
 <div class="section-head section-head--row">
 <div>
-<span class="tag tag--photos">{nav[4]}</span>
+<span class="tag tag--photos">{nav[3]}</span>
 <h2 id="photos-titre">{t['tour_h2']}</h2>
 </div>
 <a class="btn" href="photos.html">{t['see_all_photos']}</a>
@@ -324,7 +356,7 @@ def build_index(lang):
 
 <section class="wrap section" aria-labelledby="env-titre">
 <div class="section-head">
-<span class="tag tag--env">{nav[3]}</span>
+<span class="tag tag--env">{nav[2]}</span>
 <h2 id="env-titre">{t['env_h2']}</h2>
 </div>
 <div class="links-grid">{teaser}</div>
@@ -338,7 +370,6 @@ def build_gite(lang, n):
     p = Page(lang, f"gite-{n}.html"); t = p.t
     people = 22 if n == 1 else 20
     k = f"g{n}_"
-    hero_img = "assets/img/exterieur-2.jpg" if n == 1 else "assets/img/gite-2/mg_4724.jpg"
     floors = ""
     for title, items, note in t[k + "floors"]:
         lis = "".join(f"<li>{i}</li>" for i in items)
@@ -349,13 +380,13 @@ def build_gite(lang, n):
     s += page_hero(p, "tag--gites", t["nav"][0], f"{t['gite'].format(n=n)} · {t['people'].format(n=people)}", t[k + "intro"])
     s += f"""<section class="wrap section" aria-labelledby="essentiel">
 <div class="grid-2" style="align-items:start">
-{p.img(hero_img, t[k + 'img_alt'], extra='style="width:100%;border-radius:22px;aspect-ratio:709/472;object-fit:cover"')}
+{diaporama(p, n, t[k + 'img_alt'])}
 <div class="callout">
 <h2 id="essentiel" style="font-size:30px">{t['essentials']}</h2>
 {check_list(t[k + 'extras'])}
 <div class="btn-row" style="padding-top:8px">
 <a class="btn btn--lime" href="contact.html">{svg(I_CAL)}{t['cta']}</a>
-<a class="btn" href="tarifs.html">{t['nav'][2]}</a>
+<a class="btn" href="tarifs.html">{t['nav'][1]}</a>
 </div>
 </div>
 </div>
@@ -366,7 +397,7 @@ def build_gite(lang, n):
 <section class="section--pink" aria-labelledby="photos-g">
 <div class="wrap section">
 <div class="section-head section-head--row">
-<div><span class="tag tag--photos">{t['nav'][4]}</span><h2 id="photos-g">{t['in_pictures'].format(n=n)}</h2></div>
+<div><span class="tag tag--photos">{t['nav'][3]}</span><h2 id="photos-g">{t['in_pictures'].format(n=n)}</h2></div>
 <a class="btn" href="gite-{3 - n}.html">{t['see_other'].format(n=3 - n)} {ARROW}</a>
 </div>
 {gallery(p, f"gite-{n}", G1 if n == 1 else G2)}
@@ -380,7 +411,7 @@ def build_gite(lang, n):
 def build_photos(lang):
     p = Page(lang, "photos.html"); t = p.t
     s = head(p, t["photos_title"], t["photos_desc"]) + header(p, "photos")
-    s += page_hero(p, "tag--photos", t["nav"][4], t["tour_h2"], t["photos_intro"])
+    s += page_hero(p, "tag--photos", t["nav"][3], t["tour_h2"], t["photos_intro"])
     for n, names in ((1, G1), (2, G2)):
         people = 22 if n == 1 else 20
         inner = f"""<div class="section-head section-head--row">
@@ -407,7 +438,7 @@ TARIFS = load_data("tarifs.json")
 SAISONS_DATA = load_data("saisons.json")
 CAL_CLASS = {"basse": "s-basse", "moyenneA": "s-moyA", "moyenneB": "s-moyB", "haute": "s-haute",
              "noel": "s-noel", "nouvelAn": "s-nouvel", "speciaux": "s-speciaux"}
-# Loyer pour UN gîte : semaine, week-end, long week-end, midweek, 2 semaines. Les charges s'ajoutent.
+# Loyer pour UN gîte : semaine ; week-end, long week-end ou midweek (même loyer). Les charges s'ajoutent.
 SEASONS = [(CAL_CLASS[k], TARIFS["loyerUnGite"][k]) for k in TARIFS["saisons"]]
 
 # Calendrier des saisons (issue #2), généré depuis assets/data/saisons.json
@@ -467,10 +498,10 @@ def calculator_html(lang, t, legend):
     keys = TARIFS["saisons"]
     textes = dict(lang=lang, mois=t["months"], jours=t["weekdays"], joursCourts=c["joursCourts"],
                   classes={k: CAL_CLASS[k] for k in keys}, saisons=dict(zip(keys, t["seasons"])),
-                  formules=dict(zip(TARIFS["formules"], t["cols"])),
+                  formules=dict(zip(TARIFS["formules"], t["formules_noms"])),
                   nuit=c["nuit"], nuits=c["nuits"], indisponible=c["indisponible"],
                   arrivee=c["arrivee"], depart=c["depart"], compteurs=c["compteurs"], gites=c["gites"],
-                  lignes=c["lignes"], foisDeux=c["foisDeux"], total=c["total"],
+                  lignes=c["lignes"], foisDeux=c["foisDeux"], total=c["total"], voirDetail=c["voirDetail"],
                   messages=c["messages"], mail=c["mail"])
     def js(o):
         return json.dumps(o, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
@@ -530,7 +561,7 @@ def build_tarifs(lang):
     fees = "".join(f"<li><strong>{a}</strong><span>{b}</span></li>" for a, b in t["fees"])
     s = head(p, t["prices_title"], t["prices_desc"],
              extra=f'<script src="{p.a("assets/js/calculateur.js")}" defer></script>\n') + header(p, "tarifs")
-    s += page_hero(p, "tag--tarifs", t["nav"][2], t["prices_h1"], t["prices_intro"])
+    s += page_hero(p, "tag--tarifs", t["nav"][1], t["prices_h1"], t["prices_intro"])
     s += calculator_html(lang, t, legend)
     s += f"""<section class="wrap section" aria-label="{t['prices_tables_label']}">
 {table(t['table_one'], 1)}
@@ -560,52 +591,36 @@ def build_tarifs(lang):
     s += contact_strip(p) + footer(p)
     write(p, s)
 
-# ================= SÉMINAIRE =================
-def build_seminaire(lang):
-    p = Page(lang, "seminaire.html"); t = p.t
-    ph = list(zip(["communes14", "communes11", "communes12", "communes1"], t["sem_photo_alts"]))
-    photos = "".join(f'<a href="{p.a("assets/img/gite-1/" + n + ".jpg")}">{p.img("assets/img/gite-1/" + n + ".jpg", alt)}</a>' for n, alt in ph)
-    s = head(p, t["sem_title"], t["sem_desc"]) + header(p, "sem")
-    s += page_hero(p, "tag--sem", t["nav"][1], t["sem_h1"], t["sem_intro"])
-    s += f"""<section class="wrap section" aria-labelledby="salle">
-<div class="grid-2" style="align-items:start">
-{p.img("assets/img/gite-1/communes15.jpg", PHOTO_ALTS["communes15"][LI[lang]], extra='style="width:100%;border-radius:22px;aspect-ratio:513/360;object-fit:cover"')}
-<div class="callout">
-<h2 id="salle" style="font-size:30px">{t['sem_room']}</h2>
-<p>{t['sem_room_p']}</p>
-{check_list(t['sem_points'])}
-<div class="btn-row" style="padding-top:8px">
-<a class="btn btn--lime" href="contact.html">{svg(I_MAIL)}{t['contact_us']}</a>
-</div>
-</div>
-</div>
-<div class="gallery">{photos}</div>
-</section>
-"""
-    s += contact_strip(p) + footer(p)
-    write(p, s)
-
 # ================= ENVIRONS =================
 ENV_META = [("sippenaeken", None), ("le-soigneur", "www.lesoigneur.be"), ("trois-bornes", "www.trois-frontieres.be"),
             ("val-dieu", "www.abbaye-du-val-dieu.be"), ("ligne-38", "www.paysdeherve.be"), ("golf-gemmenich", "www.mergelhof.com"),
             ("teuven", "www.greenvalley.be"), ("hombourg", "www.grain-dorge.com"), ("moresnet", "www.moresnet-chapelle.com"),
             ("aubel", "www.aubel.be"), ("gulpen", "mosaqua.nl"), ("plombieres", "www.paysdesterrils.eu"),
             ("natagora", "visitwallonia.com/en-gb/content/mining-site-plombieres-and-its-nature-reserve"), ("gileppe", "www.gileppe.com"), ("blegny", "www.blegnymine.be")]
+# Thèmes de la page Environs (titres traduits dans i18n : env_groups, même ordre).
+ENV_GROUPS = [("restaurants", ["le-soigneur", "hombourg"]),
+              ("balades", ["sippenaeken", "ligne-38", "trois-bornes", "plombieres", "natagora"]),
+              ("visites", ["val-dieu", "moresnet", "blegny", "gileppe", "aubel"]),
+              ("loisirs", ["golf-gemmenich", "teuven", "gulpen"])]
 LINK_URLS = ["www.paysdeherve.be", "www.natagora.be", "www.botrange.be", "www.trois-frontieres.be", "www.plombieres.be"]
 
 def build_environs(lang):
     p = Page(lang, "environs.html"); t = p.t
-    cards = ""
+    carte = {}
     for (slug, url), (name, desc) in zip(ENV_META, t["env"]):
         if url:
-            cards += f'<a class="link-card" id="{slug}" href="https://{url}" rel="noopener"><strong>{name}</strong><span>{desc}</span><span class="url">{url.split("/")[0]}</span></a>'
+            carte[slug] = f'<a class="link-card" id="{slug}" href="https://{url}" rel="noopener"><strong>{name}</strong><span>{desc}</span><span class="url">{url.split("/")[0]}</span></a>'
         else:
-            cards += f'<div class="link-card" id="{slug}"><strong>{name}</strong><span>{desc}</span></div>'
+            carte[slug] = f'<div class="link-card" id="{slug}"><strong>{name}</strong><span>{desc}</span></div>'
+    assert sorted(s for _, slugs in ENV_GROUPS for s in slugs) == sorted(carte), "chaque lieu dans un seul thème"
+    cards = "".join(
+        f'<div class="env-group"><h2>{titre}</h2><div class="links-grid">{"".join(carte[s] for s in slugs)}</div></div>'
+        for titre, (_, slugs) in zip(t["env_groups"], ENV_GROUPS))
     links = "".join(f'<a class="link-card" href="https://{u}" rel="noopener"><strong>{n}</strong><span class="url">{u}</span></a>' for n, u in zip(t["links"], LINK_URLS))
     s = head(p, t["env_title"], t["env_desc"]) + header(p, "env")
-    s += page_hero(p, "tag--env", t["nav"][3], t["env_h2"], t["env_intro"])
+    s += page_hero(p, "tag--env", t["nav"][2], t["env_h2"], t["env_intro"])
     s += f"""<section class="wrap section" aria-label="{t['env_list_label']}">
-<div class="links-grid">{cards}</div>
+{cards}
 </section>
 <section id="liens" class="section--pink" aria-labelledby="liens-titre">
 <div class="wrap section">
@@ -623,7 +638,7 @@ def build_contact(lang):
     p = Page(lang, "contact.html"); t = p.t
     opts = "".join(f"<option>{o}</option>" for o in t["f_options"])
     s = head(p, t["contact_title"], t["contact_desc"]) + header(p, "contact")
-    s += page_hero(p, "tag--contact", t["nav"][5], t["question"], t["contact_intro"])
+    s += page_hero(p, "tag--contact", t["nav"][4], t["question"], t["contact_intro"])
     s += f"""<section class="wrap section" aria-label="{t['contact_label']}">
 <div class="contact-layout">
 <form id="contact-form" class="form" action="mailto:{EMAIL}" method="post" enctype="text/plain" data-to="{EMAIL}">
@@ -641,6 +656,7 @@ def build_contact(lang):
 <button class="btn btn--lime btn--lg" type="submit">{svg(I_MAIL)}{t['f_send']}</button>
 <p class="form-status" role="status"></p>
 </div>
+<p class="form-secours field--full">{t['f_fallback'].format(tel=f'<a href="tel:{TEL_FIXE[0]}">{TEL_FIXE[1]}</a>', mail=f'<a href="mailto:{EMAIL}">{EMAIL}</a>')}</p>
 </form>
 <aside class="contact-card" aria-labelledby="coord">
 <h2 id="coord" style="font-size:30px">{t['owners']}</h2>
@@ -658,5 +674,19 @@ def build_contact(lang):
 
 for lang in LANGS:
     build_index(lang); build_gite(lang, 1); build_gite(lang, 2); build_photos(lang)
-    build_tarifs(lang); build_seminaire(lang); build_environs(lang); build_contact(lang)
+    build_tarifs(lang); build_environs(lang); build_contact(lang)
     print("ok", lang)
+
+# Plan du site et robots.txt (#15), avec les versions de chaque page dans les autres langues.
+plan = ['<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
+for name in PAGES:
+    alts = "".join(f'<xhtml:link rel="alternate" hreflang="{l}" href="{url_absolue(l, name)}"/>' for l in LANGS)
+    for lang in LANGS:
+        plan.append(f"<url><loc>{url_absolue(lang, name)}</loc>{alts}</url>")
+plan.append("</urlset>")
+with open(os.path.join(ROOT, "sitemap.xml"), "w", encoding="utf-8", newline="\n") as f:
+    f.write("\n".join(plan) + "\n")
+with open(os.path.join(ROOT, "robots.txt"), "w", encoding="utf-8", newline="\n") as f:
+    f.write(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}sitemap.xml\n")
+print("ok sitemap.xml, robots.txt")

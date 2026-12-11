@@ -7,11 +7,13 @@ N'en ajoute pas sans accord explicite.
 ## Commandes
 
 - Voir le site en local : `python -m http.server 8000`, puis http://localhost:8000
-- Régénérer les 24 pages : `python tools/build.py` (Pillow requis : `pip install pillow`)
+- Régénérer les 21 pages : `python tools/build.py` (Pillow requis : `pip install pillow`)
 - Tests (après `python tools/build.py`) :
   - `node --test tools/calculateur.test.js` : calculateur de prix, exemples de la spec
   - `python tools/test_tarifs.py` : prix affichés dans les 3 langues
   - `python tools/test_calendrier.py` : saison de chaque jour du calendrier
+  - `python tools/test_contact.py` : numéros en +32, message de secours du formulaire
+  - `python tools/test_seo.py` : canonical, hreflang, sitemap, titres uniques
 - Prix et saisons : `assets/data/tarifs.json` et `assets/data/saisons.json` (source unique,
   voir `docs/adr/0001-donnees-du-calculateur.md`)
 

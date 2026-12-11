@@ -14,7 +14,7 @@
   function jourSemaine(iso) { return new Date(versDate(iso)).getUTCDay(); } // 0 = dimanche, 5 = vendredi
   function nbNuits(arrivee, depart) { return Math.round((versDate(depart) - versDate(arrivee)) / JOUR); }
 
-  // Formule appliquée à un séjour, ou null si aucun prix n'est possible (0 nuit ou plus de 14).
+  // Formule appliquée à un séjour, ou null si aucun prix n'est possible (0 nuit ou plus de 7 : #11).
   function formule(arrivee, depart) {
     var n = nbNuits(arrivee, depart), j = jourSemaine(arrivee);
     if (j === 5 && n === 2) return { cle: "weekEnd", nuits: n, standard: true };
@@ -22,9 +22,7 @@
     if (j === 1 && n === 4) return { cle: "midweek", nuits: n, standard: true };
     var debutOk = j === 5 || j === 1;
     if (n === 7 && debutOk) return { cle: "semaine", nuits: n, standard: true };
-    if (n === 14 && debutOk) return { cle: "deuxSemaines", nuits: n, standard: true };
     if (n >= 1 && n <= 7) return { cle: "semaine", nuits: n, standard: false };
-    if (n >= 8 && n <= 14) return { cle: "deuxSemaines", nuits: n, standard: false };
     return null;
   }
 
@@ -54,7 +52,8 @@
     var f = formule(sejour.arrivee, sejour.depart);
     var g = gites(sejour.personnes, sejour.chambres, t.gites);
     if (!f) return { ok: false, raison: "duree", gites: g };
-    var col = t.formules.indexOf(f.cle);
+    // Week-end, long week-end et midweek partagent la même colonne de loyer (#11).
+    var col = t.colonnes.indexOf(t.formules[f.cle]);
     var saison = null, ete = 0, hiver = 0;
     for (var i = 0; i < f.nuits; i++) {
       var nuit = versIso(versDate(sejour.arrivee) + i * JOUR);
@@ -206,6 +205,8 @@
   });
 
   // ---------- Résultat ----------
+  // Le total d'abord ; le détail est replié sur les écrans bas (#14) et garde l'état choisi.
+  var detailOuvert = window.matchMedia("(min-height: 900px)").matches;
   function detail(l, r) {
     var deux = r.gites.nombre === 2 ? " " + T.foisDeux : "";
     var e = tarifs.chargesParGite.energieParNuit;
@@ -272,6 +273,19 @@
         info.textContent = remplir(T.messages.horsFormule, { f: T.formules[r.formule.cle] });
         zone.appendChild(info);
       }
+      var total = document.createElement("p");
+      total.className = "calc-total";
+      total.innerHTML = "<span></span><strong></strong>";
+      total.firstChild.textContent = T.total;
+      total.lastChild.textContent = euro(r.total);
+      zone.appendChild(total);
+      var plus = document.createElement("details");
+      plus.className = "calc-plus";
+      plus.open = detailOuvert;
+      plus.addEventListener("toggle", function () { detailOuvert = plus.open; });
+      var resume = document.createElement("summary");
+      resume.textContent = T.voirDetail;
+      plus.appendChild(resume);
       var liste = document.createElement("ul");
       liste.className = "calc-lignes";
       r.lignes.forEach(function (l) {
@@ -286,13 +300,8 @@
         li.appendChild(nom); li.appendChild(montant);
         liste.appendChild(li);
       });
-      zone.appendChild(liste);
-      var total = document.createElement("p");
-      total.className = "calc-total";
-      total.innerHTML = "<span></span><strong></strong>";
-      total.firstChild.textContent = T.total;
-      total.lastChild.textContent = euro(r.total);
-      zone.appendChild(total);
+      plus.appendChild(liste);
+      zone.appendChild(plus);
       var note = document.createElement("p");
       note.className = "calc-note";
       note.textContent = remplir(T.messages.note, { caution: euro(tarifs.chargesParGite.caution) });

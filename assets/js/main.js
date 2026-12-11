@@ -8,16 +8,19 @@
   var LANG = (document.documentElement.lang || "fr").slice(0, 2);
   var TXT = {
     fr: { photo: "Photo agrandie", close: "Fermer", prev: "Photo précédente", next: "Photo suivante",
-          subject: "Demande Cool Days", sent: "Votre messagerie s'ouvre avec le message prêt. Il ne reste qu'à l'envoyer.",
+          subject: "Demande Cool Days", sent: "Si votre messagerie s'est ouverte, il ne reste qu'à envoyer le message.",
+          err: { nom: "Indiquez votre nom.", email: "Indiquez votre adresse e-mail.", emailFormat: "Cette adresse e-mail semble incomplète (exemple : nom@exemple.be).", message: "Écrivez votre message.", personnes: "Indiquez un nombre entre 1 et 60." },
           f: ["Nom", "E-mail", "Téléphone", "Formule", "Arrivée", "Départ", "Nombre de personnes"] },
     nl: { photo: "Vergrote foto", close: "Sluiten", prev: "Vorige foto", next: "Volgende foto",
-          subject: "Aanvraag Cool Days", sent: "Uw e-mailprogramma opent met het bericht klaar. U hoeft het alleen nog te versturen.",
+          subject: "Aanvraag Cool Days", sent: "Als uw e-mailprogramma geopend is, hoeft u het bericht alleen nog te versturen.",
+          err: { nom: "Vul uw naam in.", email: "Vul uw e-mailadres in.", emailFormat: "Dit e-mailadres lijkt onvolledig (voorbeeld: naam@voorbeeld.nl).", message: "Schrijf uw bericht.", personnes: "Vul een aantal in tussen 1 en 60." },
           f: ["Naam", "E-mail", "Telefoon", "Keuze", "Aankomst", "Vertrek", "Aantal personen"] },
     de: { photo: "Vergrößertes Foto", close: "Schließen", prev: "Vorheriges Foto", next: "Nächstes Foto",
-          subject: "Anfrage Cool Days", sent: "Ihr E-Mail-Programm öffnet sich mit der fertigen Nachricht. Sie müssen sie nur noch senden.",
+          subject: "Anfrage Cool Days", sent: "Wenn sich Ihr E-Mail-Programm geöffnet hat, müssen Sie die Nachricht nur noch senden.",
+          err: { nom: "Bitte geben Sie Ihren Namen an.", email: "Bitte geben Sie Ihre E-Mail-Adresse an.", emailFormat: "Diese E-Mail-Adresse scheint unvollständig (Beispiel: name@beispiel.de).", message: "Bitte schreiben Sie Ihre Nachricht.", personnes: "Bitte eine Zahl zwischen 1 und 60 angeben." },
           f: ["Name", "E-Mail", "Telefon", "Wunsch", "Anreise", "Abreise", "Anzahl Personen"] }
   }[LANG] || null;
-  if (!TXT) TXT = { photo: "Photo", close: "×", prev: "‹", next: "›", subject: "Cool Days", sent: "", f: ["", "", "", "", "", "", ""] };
+  if (!TXT) TXT = { photo: "Photo", close: "×", prev: "‹", next: "›", subject: "Cool Days", sent: "", err: null, f: ["", "", "", "", "", "", ""] };
 
   // ---------- Menu mobile ----------
   var header = document.querySelector(".site-header");
@@ -42,14 +45,15 @@
   if (header) {
     var grandLogo = document.querySelector(".hero-logo");
     var compact = false, enAttente = false;
+    // Sans grand logo d'accueil visible, le logo de la barre rétrécit dès qu'on défile (#13).
     var seuil = function () {
       var r = grandLogo && grandLogo.getBoundingClientRect();
-      return r && r.height ? r.bottom + window.pageYOffset - 60 : 120;
+      return r && r.height ? r.bottom + window.pageYOffset - 60 : 40;
     };
     var majEntete = function () {
       enAttente = false;
       var y = window.pageYOffset, s = seuil();
-      var c = compact ? y > s - 60 : y > s;
+      var c = compact ? y > s - Math.min(60, s / 2) : y > s;
       if (c !== compact) { compact = c; header.classList.toggle("is-compact", c); }
     };
     window.addEventListener("scroll", function () {
@@ -120,12 +124,91 @@
     return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
   }
 
+  // ---------- Diaporama des gîtes (lot C) ----------
+  // Défile seul toutes les 5 s ; s'arrête au survol, au focus, et quand l'onglet est caché.
+  // Bouton Pause (WCAG 2.2.2). Pas de défilement automatique si l'utilisateur limite les animations.
+  Array.prototype.forEach.call(document.querySelectorAll(".diapo"), function (d) {
+    var imgs = d.querySelectorAll(".diapo-img"), ctrl = d.querySelector(".diapo-ctrl");
+    var pause = d.querySelector(".diapo-pause"), num = d.querySelector(".diapo-num");
+    if (imgs.length < 2) return;
+    var i = 0, timer = null, survol = false;
+    var arrete = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var montre = function (k) {
+      imgs[i].classList.remove("is-active");
+      i = (k + imgs.length) % imgs.length;
+      imgs[i].loading = "eager";
+      imgs[(i + 1) % imgs.length].loading = "eager"; // la suivante se charge à l'avance
+      imgs[i].classList.add("is-active");
+      num.textContent = (i + 1) + " / " + imgs.length;
+    };
+    var planifie = function () {
+      clearInterval(timer); timer = null;
+      if (!arrete && !survol && !document.hidden) timer = setInterval(function () { montre(i + 1); }, 5000);
+    };
+    var majBouton = function () {
+      pause.textContent = arrete ? pause.getAttribute("data-lecture") : pause.getAttribute("data-pause");
+    };
+    ctrl.hidden = false;
+    d.querySelector(".diapo-prec").addEventListener("click", function () { montre(i - 1); planifie(); });
+    d.querySelector(".diapo-suiv").addEventListener("click", function () { montre(i + 1); planifie(); });
+    pause.addEventListener("click", function () { arrete = !arrete; majBouton(); planifie(); });
+    d.addEventListener("mouseenter", function () { survol = true; planifie(); });
+    d.addEventListener("mouseleave", function () { survol = false; planifie(); });
+    d.addEventListener("focusin", function () { survol = true; planifie(); });
+    d.addEventListener("focusout", function () { survol = false; planifie(); });
+    document.addEventListener("visibilitychange", planifie);
+    imgs[1].loading = "eager";
+    majBouton();
+    planifie();
+  });
+
   // ---------- Formulaire de contact ----------
   // Pas de serveur : on prépare un e-mail dans le logiciel de messagerie du visiteur.
   var form = document.querySelector("#contact-form");
   if (form) {
+    // Erreurs écrites sous chaque champ plutôt que dans les bulles du navigateur (WCAG 3.3.1).
+    var controle = ["nom", "email", "personnes", "message"];
+    var erreurDe = function (el) {
+      var v = el.validity;
+      if (el.name === "email" && v.typeMismatch) return TXT.err.emailFormat;
+      if (v.valid) return "";
+      return TXT.err[el.name] || el.validationMessage;
+    };
+    var montrer = function (el, msg) {
+      var id = "err-" + el.name, p = document.getElementById(id);
+      if (!msg) {
+        if (p) p.remove();
+        el.removeAttribute("aria-invalid");
+        el.removeAttribute("aria-describedby");
+        return;
+      }
+      if (!p) {
+        p = document.createElement("p");
+        p.id = id; p.className = "field-error";
+        el.parentNode.appendChild(p);
+      }
+      p.textContent = msg;
+      el.setAttribute("aria-invalid", "true");
+      el.setAttribute("aria-describedby", id);
+    };
+    if (TXT.err) {
+      form.noValidate = true;
+      controle.forEach(function (n) {
+        var el = form.elements[n];
+        // Une fois signalée, l'erreur disparaît dès que le champ est corrigé.
+        el.addEventListener("input", function () { if (el.getAttribute("aria-invalid")) montrer(el, erreurDe(el)); });
+      });
+    }
     form.addEventListener("submit", function (e) {
-      if (!form.checkValidity()) return;
+      if (TXT.err) {
+        var premier = null;
+        controle.forEach(function (n) {
+          var el = form.elements[n], msg = erreurDe(el);
+          montrer(el, msg);
+          if (msg && !premier) premier = el;
+        });
+        if (premier) { e.preventDefault(); premier.focus(); return; }
+      } else if (!form.checkValidity()) return;
       e.preventDefault();
       var get = function (name) {
         var el = form.elements[name];

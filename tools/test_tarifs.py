@@ -12,18 +12,18 @@ from html.parser import HTMLParser
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LANGS = {"fr": "", "nl": "nl/", "de": "de/"}
 
-# Loyer pour UN gîte : semaine, week-end, long week-end, midweek, 2 semaines.
+# Loyer pour UN gîte : semaine ; week-end, long week-end ou midweek (même loyer, #11).
 GRILLE = [
-    [1232, 1110, 1110, 1110, 2454],  # basse saison
-    [1565, 1403, 1403, 1403, 3110],  # moyenne saison A
-    [1989, 1676, 1676, 1676, 3969],  # moyenne saison B
-    [2090, 1777, 1777, 1777, 4171],  # haute saison
-    [2555, 2232, 2232, 2232, 5080],  # Noël
-    [3009, 2625, 2625, 2625, 6009],  # Nouvel an
-    [2282, 1949, 1949, 1949, 4595],  # séjours spéciaux
+    [1232, 1110],  # basse saison
+    [1565, 1403],  # moyenne saison A
+    [1989, 1676],  # moyenne saison B
+    [2090, 1777],  # haute saison
+    [2555, 2232],  # Noël
+    [3009, 2625],  # Nouvel an
+    [2282, 1949],  # séjours spéciaux
 ]
 SAISON_SPECIALE = {"fr": "Séjours spéciaux", "nl": "Speciale verblijven", "de": "Sonderaufenthalte"}
-COL_2_SEMAINES = {"fr": "2 semaines", "nl": "2 weken", "de": "2 Wochen"}
+COL_COURTE = {"fr": "Week-end, long week-end ou midweek", "nl": "Weekend, lang weekend of midweek", "de": "Wochenende, langes Wochenende oder Midweek"}
 # Charges : chaque texte doit apparaître sur la page, les anciens ne doivent plus y être.
 CHARGES = {
     "fr": ["Linge de lit : 200 €", "Nettoyage : 200 €", "Poubelles : 25 €", "Chien : 30 € par chien",
@@ -34,9 +34,9 @@ CHARGES = {
            "Kurtaxe: 25 € pro Nacht", "65 € oder 85 € pro Nacht", "Kaution: 500 €"],
 }
 ANCIENS = {
-    "fr": ["9 € par personne", "par séjour", "Week-ends spéciaux", "1 161", "1 050"],
-    "nl": ["€ 9 per persoon", "per verblijf", "Speciale weekends", "1.161", "1.050"],
-    "de": ["9 € pro Person", "pro Aufenthalt", "Sonderwochenenden", "1.161", "1.050"],
+    "fr": ["2 semaines", "deux semaines", "9 € par personne", "par séjour", "Week-ends spéciaux", "1 161", "1 050"],
+    "nl": ["2 weken", "twee weken", "€ 9 per persoon", "per verblijf", "Speciale weekends", "1.161", "1.050"],
+    "de": ["2 Wochen", "zwei Wochen", "9 € pro Person", "pro Aufenthalt", "Sonderwochenenden", "1.161", "1.050"],
 }
 A_PARTIR_DE = {"fr": "1 110 €", "nl": "€ 1.110", "de": "1.110 €"}
 
@@ -88,7 +88,8 @@ class TestTarifs(unittest.TestCase):
                 p.feed(lire(lang, "tarifs.html"))
                 self.assertEqual(len(p.tables), 2, "deux tableaux : un gîte, deux gîtes")
                 for table, facteur in zip(p.tables, (1, 2)):
-                    self.assertEqual(table["head"][-1], COL_2_SEMAINES[lang])
+                    self.assertEqual(len(table["head"]), 3, "saison + 2 colonnes de prix")
+                    self.assertEqual(table["head"][-1], COL_COURTE[lang])
                     self.assertEqual(len(table["rows"]), 7)
                     self.assertEqual(table["rows"][-1][0], SAISON_SPECIALE[lang])
                     for ligne, attendu in zip(table["rows"], GRILLE):

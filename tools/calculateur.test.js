@@ -28,16 +28,17 @@ test("C3 lundi → vendredi = midweek", () => {
   assert.deepEqual(formule("2027-11-15", "2027-11-19"), { cle: "midweek", nuits: 4, standard: true });
 });
 
-test("C4 vendredi → vendredi ou lundi → lundi = semaine ; 14 nuits = 2 semaines", () => {
+test("C4 vendredi → vendredi ou lundi → lundi = semaine ; plus de location de 2 semaines (#11)", () => {
   assert.deepEqual(formule("2027-07-02", "2027-07-09"), { cle: "semaine", nuits: 7, standard: true });
   assert.deepEqual(formule("2027-07-05", "2027-07-12"), { cle: "semaine", nuits: 7, standard: true });
-  assert.deepEqual(formule("2027-07-02", "2027-07-16"), { cle: "deuxSemaines", nuits: 14, standard: true });
+  assert.equal(formule("2027-07-02", "2027-07-16"), null);
 });
 
-test("C5 sans formule : tarif semaine jusqu'à 7 nuits, 2 semaines jusqu'à 14, au-delà rien", () => {
+test("C5 sans formule : tarif semaine jusqu'à 7 nuits, au-delà rien", () => {
   assert.deepEqual(formule("2027-07-14", "2027-07-18"), { cle: "semaine", nuits: 4, standard: false });
   assert.deepEqual(formule("2027-07-07", "2027-07-14"), { cle: "semaine", nuits: 7, standard: false });
-  assert.deepEqual(formule("2027-07-02", "2027-07-12"), { cle: "deuxSemaines", nuits: 10, standard: false });
+  assert.equal(formule("2027-07-02", "2027-07-10"), null);
+  assert.equal(formule("2027-07-02", "2027-07-12"), null);
   assert.equal(formule("2027-07-02", "2027-07-18"), null);
   assert.equal(formule("2027-07-18", "2027-07-18"), null);
   assert.equal(formule("2027-07-18", "2027-07-16"), null);
@@ -80,16 +81,22 @@ test("Exemple 5 (C5) : mercredi → dimanche au tarif semaine = 2 875 €", () =
   assert.equal(r.total, 2875);
 });
 
-test("Exemple 6 (C5, C6) : 10 nuits = tarif 2 semaines, haute = 5 496 €", () => {
-  const r = prix("2027-07-02", "2027-07-12", groupe(20, 8, 0));
-  assert.equal(r.formule.cle, "deuxSemaines");
-  assert.equal(r.total, 5496);
+test("Exemple 6 (C5) : 8 nuits ou plus = pas de prix, on appelle", () => {
+  for (const depart of ["2027-07-10", "2027-07-12", "2027-07-18"]) {
+    const r = prix("2027-07-02", depart, groupe(20, 8, 0));
+    assert.equal(r.ok, false);
+    assert.equal(r.raison, "duree");
+  }
 });
 
-test("Exemple 7 (C5) : 16 nuits = pas de prix", () => {
-  const r = prix("2027-07-02", "2027-07-18", groupe(20, 8, 0));
-  assert.equal(r.ok, false);
-  assert.equal(r.raison, "duree");
+test("Week-end, long week-end et midweek : même loyer, seules les charges changent (#11)", () => {
+  const we = prix("2027-07-16", "2027-07-18", groupe(20, 8, 0));
+  const lwe = prix("2027-07-16", "2027-07-19", groupe(20, 8, 0));
+  const loyer = (r) => r.lignes.find((l) => l.cle === "loyer").montant;
+  assert.equal(loyer(we), 1777);
+  assert.equal(loyer(lwe), 1777);
+  // 1 nuit de plus : énergie d'été 65 € + taxe 25 €
+  assert.equal(lwe.total - we.total, 65 + 25);
 });
 
 test("Énergie nuit par nuit : séjour à cheval sur le 1er octobre", () => {

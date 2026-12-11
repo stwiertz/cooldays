@@ -23,8 +23,11 @@ mais le calcul doit être juste.
 | Long week-end | vendredi → lundi | 3 |
 | Midweek | lundi → vendredi | 4 |
 | Semaine | vendredi → vendredi ou lundi → lundi | 7 |
-| 2 semaines | vendredi → vendredi ou lundi → lundi | 14 |
-| Tout autre séjour | — | jusqu'à 7 nuits : prix « Semaine » ; 8 à 14 nuits : prix « 2 semaines » ; au-delà : nous écrire |
+| Tout autre séjour | — | jusqu'à 7 nuits : prix « Semaine » ; au-delà : nous appeler |
+
+- Plus de location de 2 semaines (11/12/2026, #11).
+- Week-end, long week-end et midweek ont **le même loyer** : une seule colonne dans la grille.
+  Seules les charges changent (énergie et taxe de séjour comptées par nuit).
 
 - Séjour à cheval sur plusieurs saisons : **tout au prix de la saison la plus chère**
   parmi les nuits du séjour (cas rare).
@@ -36,11 +39,10 @@ mais le calcul doit être juste.
 - [ ] **C1** WHEN l'arrivée est un vendredi et le départ le dimanche THEN la formule est « Week-end ».
 - [ ] **C2** WHEN vendredi → lundi THEN « Long week-end ».
 - [ ] **C3** WHEN lundi → vendredi THEN « Midweek ».
-- [ ] **C4** WHEN 7 nuits du vendredi au vendredi ou du lundi au lundi THEN « Semaine » ; WHEN 14 nuits
-      avec les mêmes jours THEN « 2 semaines ».
+- [ ] **C4** WHEN 7 nuits du vendredi au vendredi ou du lundi au lundi THEN « Semaine ».
 - [ ] **C5** WHEN les dates ne correspondent à aucune formule THEN le séjour est compté comme une semaine
-      (jusqu'à 7 nuits) ou deux semaines (8 à 14 nuits), et c'est indiqué ; WHEN plus de 14 nuits THEN
-      pas de prix, un message invite à écrire, le bouton e-mail reste disponible.
+      (jusqu'à 7 nuits), et c'est indiqué ; WHEN plus de 7 nuits THEN pas de prix, un message
+      invite à appeler, le bouton e-mail reste disponible.
 - [ ] **C6** WHEN les nuits du séjour couvrent plusieurs saisons THEN le loyer est celui de la
       saison la plus chère pour cette formule.
 - [ ] **C7** WHEN ≤ 22 personnes et ≤ 9 chambres THEN 1 gîte (« le n°1 ou le n°2 » si ≤ 20 personnes
@@ -69,8 +71,8 @@ mais le calcul doit être juste.
 | ven 02/07/2027 → ven 09/07/2027 | 20 pers., 0 chien | Semaine, 3 nuits en moyenne A puis 4 en haute → loyer haute : 2 090 + 200 + 200 + 455 + 25 + 175 = **3 145 €** |
 | lun 15/11/2027 → ven 19/11/2027 | 20 pers., 0 chien | Midweek, basse, énergie 4 × 85 : 1 110 + 200 + 200 + 340 + 25 + 100 = **1 975 €** |
 | mer 14/07/2027 → dim 18/07/2027 | 20 pers., 0 chien | Aucune formule, 4 nuits → prix Semaine, haute : 2 090 + 200 + 200 + 260 + 25 + 100 = **2 875 €** (C5) |
-| ven 02/07/2027 → lun 12/07/2027 | 20 pers., 0 chien | 10 nuits → prix 2 semaines, la plus chère = haute : 4 171 + 200 + 200 + 650 + 25 + 250 = **5 496 €** (C5, C6) |
-| ven 02/07/2027 → dim 18/07/2027 | — | 16 nuits → pas de prix, nous écrire (C5) |
+| ven 02/07/2027 → lun 12/07/2027 | — | 10 nuits → pas de prix, nous appeler (C5) |
+| ven 16/07/2027 → lun 19/07/2027 | 20 pers., 0 chien | Long week-end : même loyer que le week-end (1 777), 1 nuit de plus → 65 + 25 de plus que le week-end |
 
 ## Architecture
 
