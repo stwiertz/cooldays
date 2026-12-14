@@ -10,15 +10,18 @@
     fr: { photo: "Photo agrandie", close: "Fermer", prev: "Photo précédente", next: "Photo suivante",
           subject: "Demande Cool Days", sent: "Si votre messagerie s'est ouverte, il ne reste qu'à envoyer le message.",
           err: { nom: "Indiquez votre nom.", email: "Indiquez votre adresse e-mail.", emailFormat: "Cette adresse e-mail semble incomplète (exemple : nom@exemple.be).", message: "Écrivez votre message.", personnes: "Indiquez un nombre entre 1 et 60." },
-          f: ["Nom", "E-mail", "Téléphone", "Formule", "Arrivée", "Départ", "Nombre de personnes"] },
+          f: ["Nom", "E-mail", "Téléphone", "Gîte souhaité", "Arrivée", "Départ", "Nombre de personnes"],
+          calc: { titre: "Repris du calculateur", chambres: "Chambres", chiens: "Chiens", prix: "Prix indiqué sur le site" } },
     nl: { photo: "Vergrote foto", close: "Sluiten", prev: "Vorige foto", next: "Volgende foto",
           subject: "Aanvraag Cool Days", sent: "Als uw e-mailprogramma geopend is, hoeft u het bericht alleen nog te versturen.",
           err: { nom: "Vul uw naam in.", email: "Vul uw e-mailadres in.", emailFormat: "Dit e-mailadres lijkt onvolledig (voorbeeld: naam@voorbeeld.nl).", message: "Schrijf uw bericht.", personnes: "Vul een aantal in tussen 1 en 60." },
-          f: ["Naam", "E-mail", "Telefoon", "Keuze", "Aankomst", "Vertrek", "Aantal personen"] },
+          f: ["Naam", "E-mail", "Telefoon", "Gewenste gîte", "Aankomst", "Vertrek", "Aantal personen"],
+          calc: { titre: "Overgenomen uit de prijsberekening", chambres: "Kamers", chiens: "Honden", prix: "Prijs vermeld op de website" } },
     de: { photo: "Vergrößertes Foto", close: "Schließen", prev: "Vorheriges Foto", next: "Nächstes Foto",
           subject: "Anfrage Cool Days", sent: "Wenn sich Ihr E-Mail-Programm geöffnet hat, müssen Sie die Nachricht nur noch senden.",
           err: { nom: "Bitte geben Sie Ihren Namen an.", email: "Bitte geben Sie Ihre E-Mail-Adresse an.", emailFormat: "Diese E-Mail-Adresse scheint unvollständig (Beispiel: name@beispiel.de).", message: "Bitte schreiben Sie Ihre Nachricht.", personnes: "Bitte eine Zahl zwischen 1 und 60 angeben." },
-          f: ["Name", "E-Mail", "Telefon", "Wunsch", "Anreise", "Abreise", "Anzahl Personen"] }
+          f: ["Name", "E-Mail", "Telefon", "Gewünschter Gîte", "Anreise", "Abreise", "Anzahl Personen"],
+          calc: { titre: "Aus dem Preisrechner übernommen", chambres: "Zimmer", chiens: "Hunde", prix: "Auf der Website angegebener Preis" } }
   }[LANG] || null;
   if (!TXT) TXT = { photo: "Photo", close: "×", prev: "‹", next: "›", subject: "Cool Days", sent: "", err: null, f: ["", "", "", "", "", "", ""] };
 
@@ -125,13 +128,14 @@
   }
 
   // ---------- Diaporama des gîtes (lot C) ----------
-  // Défile seul toutes les 5 s ; s'arrête au survol, au focus, et quand l'onglet est caché.
+  // Défile seul toutes les 5 s ; s'arrête quand l'onglet est caché. Pas de pause au survol :
+  // la photo occupe presque tout l'écran, la souris s'y trouve souvent et le diaporama restait figé.
   // Bouton Pause (WCAG 2.2.2). Pas de défilement automatique si l'utilisateur limite les animations.
   Array.prototype.forEach.call(document.querySelectorAll(".diapo"), function (d) {
     var imgs = d.querySelectorAll(".diapo-img"), ctrl = d.querySelector(".diapo-ctrl");
     var pause = d.querySelector(".diapo-pause"), num = d.querySelector(".diapo-num");
     if (imgs.length < 2) return;
-    var i = 0, timer = null, survol = false;
+    var i = 0, timer = null;
     var arrete = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var montre = function (k) {
       imgs[i].classList.remove("is-active");
@@ -143,7 +147,7 @@
     };
     var planifie = function () {
       clearInterval(timer); timer = null;
-      if (!arrete && !survol && !document.hidden) timer = setInterval(function () { montre(i + 1); }, 5000);
+      if (!arrete && !document.hidden) timer = setInterval(function () { montre(i + 1); }, 5000);
     };
     var majBouton = function () {
       pause.textContent = arrete ? pause.getAttribute("data-lecture") : pause.getAttribute("data-pause");
@@ -152,10 +156,6 @@
     d.querySelector(".diapo-prec").addEventListener("click", function () { montre(i - 1); planifie(); });
     d.querySelector(".diapo-suiv").addEventListener("click", function () { montre(i + 1); planifie(); });
     pause.addEventListener("click", function () { arrete = !arrete; majBouton(); planifie(); });
-    d.addEventListener("mouseenter", function () { survol = true; planifie(); });
-    d.addEventListener("mouseleave", function () { survol = false; planifie(); });
-    d.addEventListener("focusin", function () { survol = true; planifie(); });
-    d.addEventListener("focusout", function () { survol = false; planifie(); });
     document.addEventListener("visibilitychange", planifie);
     imgs[1].loading = "eager";
     majBouton();
@@ -166,6 +166,34 @@
   // Pas de serveur : on prépare un e-mail dans le logiciel de messagerie du visiteur.
   var form = document.querySelector("#contact-form");
   if (form) {
+    // Arrivée depuis le calculateur de prix : on reprend le séjour choisi (dates, groupe, gîte, prix).
+    var repris = [];
+    var q = window.URLSearchParams ? new URLSearchParams(window.location.search) : null;
+    if (q && q.has("personnes")) {
+      ["arrivee", "depart", "personnes"].forEach(function (n) {
+        if (q.get(n) && form.elements[n]) form.elements[n].value = q.get(n);
+      });
+      var choix = form.elements.gite;
+      if (choix && choix.querySelector('option[value="' + q.get("gite") + '"]')) choix.value = q.get("gite");
+      if (TXT.calc) {
+        if (q.get("chambres")) repris.push(TXT.calc.chambres + " : " + q.get("chambres"));
+        if (+q.get("chiens") > 0) repris.push(TXT.calc.chiens + " : " + q.get("chiens"));
+        if (q.get("prix")) repris.push(TXT.calc.prix + " : " + q.get("prix"));
+      }
+      if (repris.length) {
+        var boite = document.createElement("p");
+        boite.className = "form-repris field--full";
+        var titre = document.createElement("strong");
+        titre.textContent = TXT.calc.titre;
+        boite.appendChild(titre);
+        repris.forEach(function (l) {
+          boite.appendChild(document.createElement("br"));
+          boite.appendChild(document.createTextNode(l));
+        });
+        form.querySelector("h2").insertAdjacentElement("afterend", boite);
+      }
+    }
+
     // Erreurs écrites sous chaque champ plutôt que dans les bulles du navigateur (WCAG 3.3.1).
     var controle = ["nom", "email", "personnes", "message"];
     var erreurDe = function (el) {
@@ -214,8 +242,13 @@
         var el = form.elements[name];
         return el && el.value ? el.value.trim() : "";
       };
-      var names = ["nom", "email", "telephone", "formule", "arrivee", "depart", "personnes"];
-      var lines = names.map(function (n, i) { return TXT.f[i] + " : " + get(n); });
+      var names = ["nom", "email", "telephone", "gite", "arrivee", "depart", "personnes"];
+      var lines = names.map(function (n, i) {
+        var el = form.elements[n];
+        var v = el && el.tagName === "SELECT" ? el.options[el.selectedIndex].text : get(n);
+        return TXT.f[i] + " : " + v;
+      });
+      lines = lines.concat(repris);
       lines.push("", get("message"));
       var subject = TXT.subject + (get("arrivee") ? " — " + get("arrivee") : "") + " — " + get("nom");
       var href = "mailto:" + form.dataset.to +

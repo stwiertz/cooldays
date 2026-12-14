@@ -11,8 +11,8 @@ mais le calcul doit être juste.
 
 ## Périmètre
 
-- Inclus : page Tarifs, en FR / NL / DE, sur ordinateur et téléphone ; envoi de la
-  demande par e-mail (messagerie du visiteur, comme le formulaire de contact).
+- Inclus : page Tarifs, en FR / NL / DE, sur ordinateur et téléphone ; la demande
+  passe par le formulaire de contact, pré-rempli avec le séjour choisi.
 - Exclu : réservation, paiement, disponibilités, décembre 2026 (pas de données).
 
 ## Règles (confirmées par les propriétaires)
@@ -42,7 +42,7 @@ mais le calcul doit être juste.
 - [ ] **C4** WHEN 7 nuits du vendredi au vendredi ou du lundi au lundi THEN « Semaine ».
 - [ ] **C5** WHEN les dates ne correspondent à aucune formule THEN le séjour est compté comme une semaine
       (jusqu'à 7 nuits), et c'est indiqué ; WHEN plus de 7 nuits THEN pas de prix, un message
-      invite à appeler, le bouton e-mail reste disponible.
+      invite à appeler, le bouton « Demander ces dates » reste disponible.
 - [ ] **C6** WHEN les nuits du séjour couvrent plusieurs saisons THEN le loyer est celui de la
       saison la plus chère pour cette formule.
 - [ ] **C7** WHEN ≤ 22 personnes et ≤ 9 chambres THEN 1 gîte (« le n°1 ou le n°2 » si ≤ 20 personnes
@@ -56,8 +56,10 @@ mais le calcul doit être juste.
 - [ ] **C10** WHEN un prix est affiché THEN la mention « prix indicatif, confirmé par e-mail » et
       la caution (500 € par gîte, rendue après le séjour) sont visibles ; la caution n'est
       pas comptée dans le total ; il est rappelé que les disponibilités se confirment par contact.
-- [ ] **C11** WHEN on clique « Demander ces dates par e-mail » THEN la messagerie s'ouvre avec les
-      dates, le nombre de personnes, de chambres et de chiens, et le prix indiqué.
+- [ ] **C11** WHEN on clique « Demander ces dates » THEN le formulaire de contact s'ouvre avec les
+      dates et le nombre de personnes remplis, le gîte proposé selon le groupe (pas de préférence,
+      le n°1 ou les deux ; le visiteur peut changer), et un encadré « Repris du calculateur »
+      (chambres, chiens, prix indiqué) qui part aussi dans l'e-mail.
 - [ ] **C12** Le calculateur fonctionne en FR / NL / DE, au clavier, sur téléphone (390 px),
       avec des couleurs au contraste ≥ 4,5:1. Sans JavaScript, il est masqué et le reste de
       la page (tableaux, calendrier) reste utilisable.

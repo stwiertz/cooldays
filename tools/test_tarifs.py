@@ -24,6 +24,9 @@ GRILLE = [
 ]
 SAISON_SPECIALE = {"fr": "Séjours spéciaux", "nl": "Speciale verblijven", "de": "Sonderaufenthalte"}
 COL_COURTE = {"fr": "Week-end, long week-end ou midweek", "nl": "Weekend, lang weekend of midweek", "de": "Wochenende, langes Wochenende oder Midweek"}
+GROUPES = {"fr": ["Un gîte · 20 à 22 personnes", "Les deux gîtes · 42 personnes"],
+           "nl": ["Eén gîte · 20 tot 22 personen", "Beide gîtes · 42 personen"],
+           "de": ["Ein Gîte · 20 bis 22 Personen", "Beide Gîtes · 42 Personen"]}
 # Charges : chaque texte doit apparaître sur la page, les anciens ne doivent plus y être.
 CHARGES = {
     "fr": ["Linge de lit : 200 €", "Nettoyage : 200 €", "Poubelles : 25 €", "Chien : 30 € par chien",
@@ -46,11 +49,15 @@ class Tables(HTMLParser):
 
     def __init__(self):
         super().__init__()
-        self.tables, self.row, self.cell = [], None, None
+        self.tables, self.row, self.cell, self.in_head = [], None, None, False
 
     def handle_starttag(self, tag, attrs):
         if tag == "table":
             self.tables.append({"head": [], "rows": []})
+        elif tag == "thead":
+            self.in_head = True
+        elif tag == "tbody":
+            self.in_head = False
         elif tag == "tr":
             self.row = []
         elif tag in ("td", "th"):
@@ -62,7 +69,7 @@ class Tables(HTMLParser):
             self.cell = None
         elif tag == "tr" and self.row is not None:
             t = self.tables[-1]
-            (t["rows"] if t["head"] else t["head"]).extend([self.row] if t["head"] else self.row)
+            (t["head"] if self.in_head else t["rows"]).append(self.row)
             self.row = None
 
     def handle_data(self, data):
@@ -81,19 +88,22 @@ def montant(texte):
 
 
 class TestTarifs(unittest.TestCase):
-    def test_grilles(self):
+    def test_grille_unique_a_4_colonnes(self):
         for lang in LANGS:
             with self.subTest(lang=lang):
                 p = Tables()
                 p.feed(lire(lang, "tarifs.html"))
-                self.assertEqual(len(p.tables), 2, "deux tableaux : un gîte, deux gîtes")
-                for table, facteur in zip(p.tables, (1, 2)):
-                    self.assertEqual(len(table["head"]), 3, "saison + 2 colonnes de prix")
-                    self.assertEqual(table["head"][-1], COL_COURTE[lang])
-                    self.assertEqual(len(table["rows"]), 7)
-                    self.assertEqual(table["rows"][-1][0], SAISON_SPECIALE[lang])
-                    for ligne, attendu in zip(table["rows"], GRILLE):
-                        self.assertEqual([montant(c) for c in ligne[1:]], [v * facteur for v in attendu], ligne[0])
+                self.assertEqual(len(p.tables), 1, "un seul tableau : un gîte et deux gîtes côte à côte")
+                table = p.tables[0]
+                self.assertEqual(len(table["head"]), 2, "deux lignes d'en-tête")
+                self.assertEqual(table["head"][0][-2:], GROUPES[lang])
+                self.assertEqual(len(table["head"][1]), 5, "saison + 4 colonnes de prix")
+                self.assertEqual(table["head"][1][2], COL_COURTE[lang])
+                self.assertEqual(table["head"][1][4], COL_COURTE[lang])
+                self.assertEqual(len(table["rows"]), 7)
+                self.assertEqual(table["rows"][-1][0], SAISON_SPECIALE[lang])
+                for ligne, (sem, court) in zip(table["rows"], GRILLE):
+                    self.assertEqual([montant(c) for c in ligne[1:]], [sem, court, 2 * sem, 2 * court], ligne[0])
 
     def test_charges(self):
         for lang in LANGS:

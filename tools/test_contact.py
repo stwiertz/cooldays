@@ -45,6 +45,22 @@ class TestContact(unittest.TestCase):
                 self.assertIn('href="tel:+3287785307"', bloc)
                 self.assertIn('href="mailto:info@cooldays.be"', bloc)
 
+    def test_choix_du_gite(self):
+        for dossier in SECOURS:
+            with self.subTest(langue=dossier or "fr"):
+                html = lire(os.path.join(ROOT, dossier, "contact.html"))
+                m = re.search(r'<select id="gite" name="gite">(.*?)</select>', html, re.S)
+                self.assertTrue(m, "liste de choix du gîte absente")
+                self.assertEqual(re.findall(r'<option value="([^"]+)"', m.group(1)), ["egal", "gite1", "gite2", "deux"])
+
+    def test_calculateur_mene_au_formulaire(self):
+        for dossier in SECOURS:
+            with self.subTest(langue=dossier or "fr"):
+                html = lire(os.path.join(ROOT, dossier, "tarifs.html"))
+                m = re.search(r'<a class="[^"]*calc-mail[^"]*" href="([^"]+)"', html)
+                self.assertTrue(m)
+                self.assertEqual(m.group(1), "contact.html#contact-form")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

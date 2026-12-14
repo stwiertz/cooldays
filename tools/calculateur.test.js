@@ -11,7 +11,7 @@ const path = require("node:path");
 const ROOT = path.join(__dirname, "..");
 const lireJson = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), "utf8"));
 const donnees = { tarifs: lireJson("assets/data/tarifs.json"), saisons: lireJson("assets/data/saisons.json") };
-const { calculer, formule } = require("../assets/js/calculateur.js");
+const { calculer, formule, lienContact } = require("../assets/js/calculateur.js");
 
 const groupe = (personnes, chambres, chiens) => ({ personnes, chambres, chiens });
 const prix = (arrivee, depart, g) => calculer({ arrivee, depart, ...g }, donnees);
@@ -131,4 +131,30 @@ test("La page Tarifs contient exactement les données des fichiers (FR, NL, DE)"
     assert.deepEqual(JSON.parse(m[1]), donnees, `${f} : données différentes des fichiers`);
     assert.match(html, /id="calculateur"/, `${f} : section du calculateur absente`);
   }
+});
+
+test("Demander ces dates : lien vers le formulaire de contact pré-rempli", () => {
+  const sejour = { arrivee: "2027-07-16", depart: "2027-07-18", personnes: 30, chambres: 14, chiens: 1 };
+  const url = new URL(lienContact(sejour, "deux", "3 922 € (Week-end, Haute saison)"), "https://x.be/tarifs.html");
+  assert.equal(url.pathname, "/contact.html");
+  assert.equal(url.hash, "#contact-form");
+  const q = url.searchParams;
+  assert.equal(q.get("arrivee"), "2027-07-16");
+  assert.equal(q.get("depart"), "2027-07-18");
+  assert.equal(q.get("personnes"), "30");
+  assert.equal(q.get("chambres"), "14");
+  assert.equal(q.get("chiens"), "1");
+  assert.equal(q.get("gite"), "deux");
+  assert.equal(q.get("prix"), "3 922 € (Week-end, Haute saison)");
+});
+
+test("Choix du gîte proposé selon le groupe", () => {
+  const g = (lequel) => new URL(lienContact({ personnes: 10, chambres: 5, chiens: 0 }, lequel, ""), "https://x.be/").searchParams.get("gite");
+  assert.equal(g("unOuDeux"), "egal");
+  assert.equal(g("un"), "gite1");
+  assert.equal(g("deux"), "deux");
+  assert.equal(g("trop"), "deux");
+  const sansDates = new URL(lienContact({ personnes: 10, chambres: 5, chiens: 0 }, "un", ""), "https://x.be/").searchParams;
+  assert.equal(sansDates.has("arrivee"), false);
+  assert.equal(sansDates.has("prix"), false);
 });

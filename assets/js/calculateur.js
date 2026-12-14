@@ -79,7 +79,23 @@
     return { ok: true, formule: f, saison: saison, gites: g, lignes: lignes, total: total };
   }
 
-  var api = { formule: formule, gites: gites, calculer: calculer, saisonDu: saisonDu };
+  // Lien vers le formulaire de contact, pré-rempli avec le séjour choisi (main.js lit ces paramètres).
+  // lequel : réponse de gites() ; estimation : texte du prix déjà mis en forme, ou "".
+  var CHOIX_GITE = { unOuDeux: "egal", un: "gite1", deux: "deux", trop: "deux" };
+  function lienContact(sejour, lequel, estimation) {
+    var q = [];
+    function ajoute(k, v) { q.push(k + "=" + encodeURIComponent(v)); }
+    if (sejour.arrivee) ajoute("arrivee", sejour.arrivee);
+    if (sejour.depart) ajoute("depart", sejour.depart);
+    ajoute("personnes", sejour.personnes);
+    ajoute("chambres", sejour.chambres);
+    ajoute("chiens", sejour.chiens);
+    ajoute("gite", CHOIX_GITE[lequel] || "egal");
+    if (estimation) ajoute("prix", estimation);
+    return "contact.html?" + q.join("&") + "#contact-form";
+  }
+
+  var api = { formule: formule, gites: gites, calculer: calculer, saisonDu: saisonDu, lienContact: lienContact };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof document === "undefined") return;
 
@@ -221,18 +237,6 @@
     if (l.cle === "chiens") return etat.chiens + " × " + euro(tarifs.chien);
     return deux.trim();
   }
-  function lienMail(r) {
-    var lignes = [T.mail.bonjour, ""];
-    if (etat.arrivee) lignes.push(T.arrivee + " : " + dateLongue(etat.arrivee));
-    if (etat.depart) lignes.push(T.depart + " : " + dateLongue(etat.depart));
-    lignes.push(T.compteurs.personnes + " : " + etat.personnes);
-    lignes.push(T.compteurs.chambres + " : " + etat.chambres);
-    lignes.push(T.compteurs.chiens + " : " + etat.chiens);
-    if (r && r.ok) lignes.push(T.mail.prix + " : " + euro(r.total) + " (" + T.formules[r.formule.cle] + ", " + T.saisons[r.saison] + ")");
-    lignes.push("", T.mail.merci);
-    return "mailto:info@cooldays.be?subject=" + encodeURIComponent(T.mail.sujet) +
-      "&body=" + encodeURIComponent(lignes.join("\n"));
-  }
   function afficher() {
     afficherMois();
     $(".calc-arr").textContent = etat.arrivee ? dateLongue(etat.arrivee) : "—";
@@ -309,7 +313,8 @@
       barre.hidden = false;
       barre.querySelector("strong").textContent = euro(r.total);
     }
-    $(".calc-mail").href = lienMail(r);
+    var estimation = r && r.ok ? euro(r.total) + " (" + T.formules[r.formule.cle] + ", " + T.saisons[r.saison] + ")" : "";
+    $(".calc-mail").href = lienContact(etat, g.lequel, estimation);
   }
 
   section.hidden = false;

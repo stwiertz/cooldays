@@ -530,7 +530,7 @@ def calculator_html(lang, t, legend):
 <p class="calc-gites"></p>
 <div class="calc-detail"></div>
 <p class="calc-annonce visually-hidden" aria-live="polite"></p>
-<a class="btn btn--lime btn--lg calc-mail" href="mailto:info@cooldays.be">{c['mail']['bouton']}</a>
+<a class="btn btn--lime btn--lg calc-mail" href="contact.html#contact-form">{c['mail']['bouton']}</a>
 </aside>
 </div>
 <a class="calc-barre" href="#calc-resultat" hidden><span>{c['barre']}</span><strong></strong></a>
@@ -541,20 +541,26 @@ def calculator_html(lang, t, legend):
 
 def build_tarifs(lang):
     p = Page(lang, "tarifs.html"); t = p.t
-    def table(caption, factor):
-        head_ = "".join(f'<th scope="col">{c}</th>' for c in t["cols"])
+    # Un seul tableau : un gîte puis les deux gîtes, chacun en semaine / séjour court.
+    def table():
+        groupes = "".join(f'<th scope="colgroup" colspan="2">{g}</th>' for g in (t["table_one"], t["table_two"]))
+        cols = "".join(f'<th scope="col">{c}</th>' for _ in range(2) for c in t["cols"])
         rows = ""
         for (cls, vals), label in zip(SEASONS, t["seasons"]):
             tds = ""
-            for c, v in zip(t["cols"], vals):
-                if v is None:
-                    tds += f'<td class="na" data-label="{c}"><span aria-label="{t["not_offered"]}">–</span></td>'
-                else:
-                    tds += f'<td data-label="{c}">{euro(lang, v * factor)}</td>'
+            for factor, court in ((1, t["groupes_courts"][0]), (2, t["groupes_courts"][1])):
+                for c, v in zip(t["cols_courtes"], vals):
+                    lab = f"{court} · {c}"
+                    if v is None:
+                        tds += f'<td class="na" data-label="{lab}"><span aria-label="{t["not_offered"]}">–</span></td>'
+                    else:
+                        tds += f'<td data-label="{lab}">{euro(lang, v * factor)}</td>'
             rows += f'<tr><th scope="row"><span class="season {cls}">{label}</span></th>{tds}</tr>'
-        return f"""<div class="table-box"><table class="price-table">
-<caption>{caption}</caption>
-<thead><tr><th scope="col">{t['season_col']}</th>{head_}</tr></thead>
+        return f"""<div class="table-box"><table class="price-table price-table--4">
+<caption>{t['table_caption']}</caption>
+<colgroup><col><col span="2"><col span="2" class="col-deux"></colgroup>
+<thead><tr><td></td>{groupes}</tr>
+<tr><th scope="col">{t['season_col']}</th>{cols}</tr></thead>
 <tbody>{rows}</tbody>
 </table></div>"""
     legend = "".join(f'<li><span class="season {cls}" style="font-weight:600">{label}</span></li>' for (cls, _), label in zip(SEASONS, t["seasons"]))
@@ -564,8 +570,7 @@ def build_tarifs(lang):
     s += page_hero(p, "tag--tarifs", t["nav"][1], t["prices_h1"], t["prices_intro"])
     s += calculator_html(lang, t, legend)
     s += f"""<section class="wrap section" aria-label="{t['prices_tables_label']}">
-{table(t['table_one'], 1)}
-{table(t['table_two'], 2)}
+{table()}
 </section>
 
 <section class="wrap section section--tight-top" aria-labelledby="frais">
@@ -596,13 +601,27 @@ ENV_META = [("sippenaeken", None), ("le-soigneur", "www.lesoigneur.be"), ("trois
             ("val-dieu", "www.abbaye-du-val-dieu.be"), ("ligne-38", "www.paysdeherve.be"), ("golf-gemmenich", "www.mergelhof.com"),
             ("teuven", "www.greenvalley.be"), ("hombourg", "www.grain-dorge.com"), ("moresnet", "www.moresnet-chapelle.com"),
             ("aubel", "www.aubel.be"), ("gulpen", "mosaqua.nl"), ("plombieres", "www.paysdesterrils.eu"),
-            ("natagora", "visitwallonia.com/en-gb/content/mining-site-plombieres-and-its-nature-reserve"), ("gileppe", "www.gileppe.com"), ("blegny", "www.blegnymine.be")]
+            ("natagora", "visitwallonia.com/en-gb/content/mining-site-plombieres-and-its-nature-reserve"), ("gileppe", "www.gileppe.com"), ("blegny", "www.blegnymine.be"),
+            # Ajouts inspirés de la liste de la Villa Capella (12/2026), liens vérifiés.
+            ("moulin-val-dieu", "moulinduvaldieu.be"), ("barrage-eupen", "eupener-talsperre.be/fr"), ("forestia", "forestia.be"),
+            ("cimetiere-americain", "www.abmc.gov/cemeteries-memorials/about-henri-chapelle-american-cemetery"),
+            ("limbourg", "www.ville-limbourg.be"), ("clermont", "www.thimister-clermont.be"), ("commanderie", "commanderie7.com"),
+            ("sirop-nyssen", "sirop.be/fr"), ("sirop-charlier", "siropcharlier.be"), ("darcis", "darcis.com"),
+            ("aix", "www.aachen-tourismus.de"), ("maastricht", "www.visitmaastricht.com"), ("monschau", "www.monschau.de"),
+            ("liege", "www.visitezliege.be"), ("spa", "www.visitspa-hautesfagnes.be/spa"), ("francorchamps", "www.spa-francorchamps.be"),
+            ("karting-eupen", "www.experience-factory.com/eupen"), ("equitation", "www.ecuriesdescoudriers.be"),
+            ("velos-fourons", "pinckersfietsenverhuur.be"), ("paintball", "paintballcity.be"), ("snowworld", "www.snowworld.com"),
+            ("ski-botrange", "www.ski-botrange.be")]
 # Thèmes de la page Environs (titres traduits dans i18n : env_groups, même ordre).
-ENV_GROUPS = [("restaurants", ["le-soigneur", "hombourg"]),
-              ("balades", ["sippenaeken", "ligne-38", "trois-bornes", "plombieres", "natagora"]),
-              ("visites", ["val-dieu", "moresnet", "blegny", "gileppe", "aubel"]),
-              ("loisirs", ["golf-gemmenich", "teuven", "gulpen"])]
-LINK_URLS = ["www.paysdeherve.be", "www.natagora.be", "www.botrange.be", "www.trois-frontieres.be", "www.plombieres.be"]
+ENV_GROUPS = [("restaurants", ["le-soigneur", "hombourg", "moulin-val-dieu"]),
+              ("balades", ["sippenaeken", "ligne-38", "trois-bornes", "plombieres", "natagora", "gileppe", "barrage-eupen"]),
+              ("visites", ["val-dieu", "moresnet", "aubel", "clermont", "limbourg", "cimetiere-americain", "commanderie",
+                           "sirop-nyssen", "sirop-charlier", "darcis", "blegny", "francorchamps"]),
+              ("villes", ["aix", "maastricht", "monschau", "liege", "spa"]),
+              ("loisirs", ["golf-gemmenich", "teuven", "gulpen", "forestia", "equitation", "velos-fourons", "karting-eupen",
+                           "paintball", "snowworld", "ski-botrange"])]
+LINK_URLS = ["www.paysdeherve.be", "www.natagora.be", "www.botrange.be", "www.trois-frontieres.be", "www.plombieres.be",
+             "www.paysdeherve.be/agenda"]
 
 def build_environs(lang):
     p = Page(lang, "environs.html"); t = p.t
@@ -626,7 +645,6 @@ def build_environs(lang):
 <div class="wrap section">
 <div class="section-head"><h2 id="liens-titre">{t['links_h2']}</h2></div>
 <div class="links-grid">{links}</div>
-<p class="muted">{t['furniture']} <a href="http://www.marcelisluc.be" rel="noopener">www.marcelisluc.be</a></p>
 </div>
 </section>
 """
@@ -636,7 +654,7 @@ def build_environs(lang):
 # ================= CONTACT =================
 def build_contact(lang):
     p = Page(lang, "contact.html"); t = p.t
-    opts = "".join(f"<option>{o}</option>" for o in t["f_options"])
+    opts = "".join(f'<option value="{v}">{o}</option>' for v, o in zip(("egal", "gite1", "gite2", "deux"), t["f_options"]))
     s = head(p, t["contact_title"], t["contact_desc"]) + header(p, "contact")
     s += page_hero(p, "tag--contact", t["nav"][4], t["question"], t["contact_intro"])
     s += f"""<section class="wrap section" aria-label="{t['contact_label']}">
@@ -646,7 +664,7 @@ def build_contact(lang):
 <div class="field"><label for="nom">{t['f_name']}</label><input id="nom" name="nom" autocomplete="name" required></div>
 <div class="field"><label for="email">{t['f_email']}</label><input id="email" name="email" type="email" autocomplete="email" required></div>
 <div class="field"><label for="telephone">{t['f_phone']} <span class="hint">{t['optional']}</span></label><input id="telephone" name="telephone" type="tel" autocomplete="tel"></div>
-<div class="field"><label for="formule">{t['f_want']}</label><select id="formule" name="formule">{opts}</select></div>
+<div class="field"><label for="gite">{t['f_want']}</label><select id="gite" name="gite">{opts}</select></div>
 <div class="field"><label for="arrivee">{t['f_arrival']}</label><input id="arrivee" name="arrivee" type="date"></div>
 <div class="field"><label for="depart">{t['f_departure']}</label><input id="depart" name="depart" type="date"></div>
 <div class="field"><label for="personnes">{t['f_people']}</label><input id="personnes" name="personnes" type="number" min="1" max="60" inputmode="numeric"></div>

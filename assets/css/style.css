@@ -621,3 +621,11 @@ html { scroll-padding-top: 96px; }
 
 .calc[hidden] { display: none; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Formulaire : séjour repris du calculateur de prix */
+.form-repris { margin: 0; padding: 14px 18px; border-radius: var(--radius); background: var(--soft); border-left: 6px solid var(--lime); line-height: 1.6; }
+.price-table--4 thead tr:first-child > * { border-bottom: 0; padding-bottom: 0; text-align: center; color: var(--ink-strong); font-size: 16px; }
+.price-table--4 .col-deux { background: rgba(0, 0, 0, .025); }
+.price-table--4 { table-layout: fixed; }
+.price-table--4 col:first-child { width: 24%; }
+.price-table--4 thead th { vertical-align: bottom; }
